@@ -2202,6 +2202,25 @@
               <textarea id="reportAbstract" class="element-input element-textarea" rows="5" style="width: 100%; resize: vertical; min-height: 125px; line-height: 1.6;" placeholder="Enter the report abstract highlighting key findings, scope, and objectives..."></textarea>
             </div>
 
+            <!-- Border Option (None, Single, Double) -->
+            <div class="form-group" style="width: 100%; margin-bottom: 22px;">
+              <label style="font-weight: 600; font-size: 13px; margin-bottom: 8px; display: block;">Border</label>
+              <div style="display: flex; gap: 20px; align-items: center;">
+                <label style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13.5px;">
+                  <input type="radio" name="abstractBorder" id="borderNone" value="none" checked style="cursor: pointer;">
+                  <span>None</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13.5px;">
+                  <input type="radio" name="abstractBorder" id="borderSingle" value="single" style="cursor: pointer;">
+                  <span>Single</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 7px; cursor: pointer; font-size: 13.5px;">
+                  <input type="radio" name="abstractBorder" id="borderDouble" value="double" style="cursor: pointer;">
+                  <span>Double</span>
+                </label>
+              </div>
+            </div>
+
             <!-- Single Keywords Field -->
             <div class="form-group" style="width: 100%; margin-bottom: 24px;">
               <label for="reportKeywords" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">Keywords</label>
@@ -2268,6 +2287,93 @@
               </div>
             </div>
 
+            <!-- Header and Footer / Page Border Option (Before the first section starts) -->
+            <div class="header-footer-control" style="width: 100%; margin-bottom: 20px;">
+              <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                  <input type="checkbox" id="chkHeaderFooter" style="cursor: pointer; width: 16px; height: 16px;">
+                  <span>Add header and footer</span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 13.5px;">
+                  <input type="checkbox" id="chkPageBorder" style="cursor: pointer; width: 16px; height: 16px;">
+                  <span>Add border to the page</span>
+                  <span style="font-size: 11px; color: var(--accent, #2563eb); font-weight: 500; background: rgba(37,99,235,0.08); padding: 2px 7px; border-radius: 4px;">Report template only</span>
+                </label>
+              </div>
+
+              <!-- Header and Footer Groups -->
+              <div id="headerFooterContainer" style="display: none; background: var(--action-card-bg); border-radius: var(--radius-sm); padding: 18px 20px; border: 1px solid rgba(0,0,0,0.06); margin-top: 12px;">
+                <!-- Header Group -->
+                <div class="hf-group" style="margin-bottom: 16px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="font-weight: 600; font-size: 13px;">Header</span>
+                    <span class="hf-hint" id="headerCountHint" style="font-size: 11.5px; color: var(--text-secondary);">Fill up to 2 boxes</span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    <div>
+                      <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Left</label>
+                      <input type="text" id="headerLeft" class="text-input hf-header-input" data-side="L" placeholder="Header Left">
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Center</label>
+                      <input type="text" id="headerCenter" class="text-input hf-header-input" data-side="C" placeholder="Header Center">
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Right</label>
+                      <input type="text" id="headerRight" class="text-input hf-header-input" data-side="R" placeholder="Header Right">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Footer Group -->
+                <div class="hf-group">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <span style="font-weight: 600; font-size: 13px;">Footer</span>
+                    <span class="hf-hint" id="footerCountHint" style="font-size: 11.5px; color: var(--text-secondary);">Fill up to 2 boxes</span>
+                  </div>
+                  <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;">
+                    <div>
+                      <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Left</label>
+                      <input type="text" id="footerLeft" class="text-input hf-footer-input" data-side="L" placeholder="Footer Left">
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Center</label>
+                      <input type="text" id="footerCenter" class="text-input hf-footer-input" data-side="C" placeholder="Footer Center">
+                    </div>
+                    <div>
+                      <label style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px;">Right</label>
+                      <input type="text" id="footerRight" class="text-input hf-footer-input" data-side="R" placeholder="Footer Right">
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Page Border Group (Report template only) -->
+              <div id="pageBorderContainer" style="display: none; background: var(--action-card-bg); border-radius: var(--radius-sm); padding: 18px 20px; border: 1px solid rgba(0,0,0,0.06); margin-top: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                  <span style="font-weight: 600; font-size: 13px;">Page Border Settings <span style="font-size: 11px; color: var(--accent, #2563eb); font-weight: 500; background: rgba(37,99,235,0.08); padding: 1px 6px; border-radius: 4px; margin-left: 4px;">Report template only</span></span>
+                  <span style="font-size: 11.5px; color: var(--text-secondary);">Applied to Report template</span>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
+                  <div>
+                    <label for="pageBorderStyle" style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; font-weight: 500;">Style (border_num)</label>
+                    <select id="pageBorderStyle" class="text-input" style="width: 100%; height: 38px; cursor: pointer;">
+                      <option value="1" selected>Single (1)</option>
+                      <option value="2">Double (2)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="pageBorderColor" style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; font-weight: 500;">Color (color)</label>
+                    <input type="text" id="pageBorderColor" class="text-input" value="black" placeholder="e.g. black, blue, red">
+                  </div>
+                  <div>
+                    <label for="pageBorderWidth" style="font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; font-weight: 500;">Width (width)</label>
+                    <input type="text" id="pageBorderWidth" class="text-input" value="1.5" placeholder="e.g. 1.5">
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Dynamic Sections Container -->
             <div id="sectionsContainer" class="sections-container" style="width: 100%;"></div>
 
@@ -2317,6 +2423,7 @@
             </p>
 
             <div id="generateSummaryBox" style="background: var(--action-card-bg); border-radius: var(--radius-sm); padding: 18px 20px; text-align: left; margin-bottom: 22px; font-size: 13.5px; border: 1px solid rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 6px;">
+              <div style="color: var(--accent, #2563eb); font-weight: 600;" id="summaryTemplateText">Template: IEEE</div>
               <div style="font-weight: 600;" id="summaryTitleText">Title: Strategic Growth Analysis 2026</div>
               <div style="color: var(--text-secondary);" id="summaryAuthorText">Author: Research & Strategy Group</div>
               <div style="color: var(--text-secondary);" id="summaryReferencesText">References: 2 Configured</div>
@@ -2326,6 +2433,21 @@
             </div>
 
             <div id="generateErrorContainer" style="display: none; margin-bottom: 20px; text-align: left;"></div>
+
+            <!-- Template Selector (IEEE / Report) -->
+            <div class="template-selector-container" style="margin-bottom: 22px; text-align: left; background: var(--action-card-bg); border-radius: var(--radius-sm); padding: 14px 18px; border: 1px solid rgba(0,0,0,0.06);">
+              <label style="font-weight: 600; font-size: 13px; display: block; margin-bottom: 8px;">Template</label>
+              <div style="display: flex; gap: 24px; align-items: center;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px;">
+                  <input type="radio" name="reportTemplate" id="templateIeee" value="ieee" checked style="cursor: pointer;">
+                  <span><strong>IEEE</strong></span>
+                </label>
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13.5px;">
+                  <input type="radio" name="reportTemplate" id="templateReport" value="report" style="cursor: pointer;">
+                  <span><strong>Report</strong></span>
+                </label>
+              </div>
+            </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 12px; flex-wrap: wrap;">
               <a href="{% url 'context' %}" class="btn-secondary" id="btnBackToContext" data-nav="context" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -2765,28 +2887,34 @@
         e.preventDefault();
 
         // Perform view-specific save/transition actions if needed
-        if (navTarget.id === 'btnContinueToContext') {
-          if (reportAbstract) reportStructure.abstract = reportAbstract.value.trim();
-          if (reportKeywords) reportStructure.keywords = reportKeywords.value.trim();
-          updateAbstractDashboardBadge();
-          updateGenerateSummary();
-          showToast('✓ Saved Abstract & Keywords. Moved to Context.');
-        } else if (navTarget.id === 'btnContinueToGenerate') {
-          if (reportTitleInput) reportStructure.title = reportTitleInput.value.trim();
-          const validAuthors = getFormattedAuthors();
-          reportStructure.author = validAuthors.length ? validAuthors.join(', ') : 'Anonymous';
-          updateGenerateSummary();
-          showToast('✓ Context saved. Moved to Generate PDF.');
-        } else if (navTarget.id === 'btnBackToReferences') {
-          showToast('Switched to Reference View');
-        } else if (navTarget.id === 'btnBackToAbstract') {
-          showToast('Switched to Abstract & Keywords');
-        } else if (navTarget.id === 'btnBackToContext') {
-          showToast('Switched to Report Context');
-        } else if (navTarget.id === 'btnActionAbstract') {
-          showToast('Switched to Abstract & Keywords');
-        } else if (navTarget.id === 'btnActionContext') {
-          showToast('Switched to Report Context');
+        try {
+          if (navTarget.id === 'btnContinueToContext') {
+            if (reportAbstract) reportStructure.abstract = reportAbstract.value.trim();
+            if (reportKeywords) reportStructure.keywords = reportKeywords.value.trim();
+            const borderRadio = document.querySelector('input[name="abstractBorder"]:checked');
+            if (borderRadio) reportStructure.border = borderRadio.value;
+            updateAbstractDashboardBadge();
+            updateGenerateSummary();
+            showToast('✓ Saved Abstract & Keywords. Moved to Context.');
+          } else if (navTarget.id === 'btnContinueToGenerate') {
+            if (reportTitleInput) reportStructure.title = reportTitleInput.value.trim();
+            const validAuthors = getFormattedAuthors();
+            reportStructure.author = validAuthors.length ? validAuthors.join(', ') : 'Anonymous';
+            updateGenerateSummary();
+            showToast('✓ Context saved. Moved to Generate PDF.');
+          } else if (navTarget.id === 'btnBackToReferences') {
+            showToast('Switched to Reference View');
+          } else if (navTarget.id === 'btnBackToAbstract') {
+            showToast('Switched to Abstract & Keywords');
+          } else if (navTarget.id === 'btnBackToContext') {
+            showToast('Switched to Report Context');
+          } else if (navTarget.id === 'btnActionAbstract') {
+            showToast('Switched to Abstract & Keywords');
+          } else if (navTarget.id === 'btnActionContext') {
+            showToast('Switched to Report Context');
+          }
+        } catch (err) {
+          console.error('Error during pre-navigation save:', err);
         }
 
         switchView(viewName, true);
@@ -2982,6 +3110,19 @@
         }
       ],
       abstract: 'This report delivers a rigorous analysis of emerging quarterly trends, capital deployment efficiency, and risk-adjusted growth catalysts across key enterprise verticals for 2026.',
+      border: 'none',
+      template: 'ieee',
+      headerFooter: {
+        enabled: false,
+        headers: { L: '', C: '', R: '' },
+        footers: { L: '', C: '', R: '' }
+      },
+      pageBorder: {
+        enabled: false,
+        border_num: 1,
+        color: 'black',
+        width: '1.5'
+      },
       keywords: 'Market Analysis, Strategic Expansion, Enterprise Performance, Fiscal 2026, Predictive Analytics',
       sections: [
         {
@@ -2997,6 +3138,8 @@
               caption: 'Table 1: Key Growth Metrics & Targets', 
               columnsCount: 4, 
               rowsCount: 3, 
+              table_type: 'none',
+              tableType: 'none',
               gridData: [
                 ['Metric', 'Baseline', 'Q4 Target', 'Projected'],
                 ['Revenue Growth', '8.4%', '14.5%', '16.2%'],
@@ -3027,6 +3170,69 @@
       if (reportKeywords) {
         reportStructure.keywords = reportKeywords.value.trim();
       }
+
+      // Border option
+      const borderRadio = document.querySelector('input[name="abstractBorder"]:checked');
+      if (borderRadio) {
+        reportStructure.border = borderRadio.value;
+      }
+
+      // Template choice
+      const templateRadio = document.querySelector('input[name="reportTemplate"]:checked');
+      if (templateRadio) {
+        reportStructure.template = templateRadio.value;
+      }
+
+      // Header and Footer
+      const chkHf = document.getElementById('chkHeaderFooter');
+      const hfEnabled = chkHf ? chkHf.checked : false;
+      const hl = (document.getElementById('headerLeft')?.value || '').trim();
+      const hc = (document.getElementById('headerCenter')?.value || '').trim();
+      const hr = (document.getElementById('headerRight')?.value || '').trim();
+      const fl = (document.getElementById('footerLeft')?.value || '').trim();
+      const fc = (document.getElementById('footerCenter')?.value || '').trim();
+      const fr = (document.getElementById('footerRight')?.value || '').trim();
+
+      if (hfEnabled) {
+        const hFilled = [hl, hc, hr].filter(Boolean).length;
+        const fFilled = [fl, fc, fr].filter(Boolean).length;
+        if (hFilled > 2) {
+          showToast('⚠ Header can have at most 2 boxes filled.');
+          throw new Error('Header can have at most 2 boxes filled.');
+        }
+        if (fFilled > 2) {
+          showToast('⚠ Footer can have at most 2 boxes filled.');
+          throw new Error('Footer can have at most 2 boxes filled.');
+        }
+      }
+
+      reportStructure.headerFooter = {
+        enabled: hfEnabled,
+        headers: { L: hl, C: hc, R: hr },
+        footers: { L: fl, C: fc, R: fr }
+      };
+
+      const chkPb = document.getElementById('chkPageBorder');
+      const pbEnabled = chkPb ? chkPb.checked : Boolean(reportStructure.pageBorder && reportStructure.pageBorder.enabled);
+      const selStyle = document.getElementById('pageBorderStyle');
+      const inpColor = document.getElementById('pageBorderColor');
+      const inpWidth = document.getElementById('pageBorderWidth');
+
+      const borderNum = selStyle ? (parseInt(selStyle.value, 10) || 1) : ((reportStructure.pageBorder && reportStructure.pageBorder.border_num) || 1);
+      const colorVal = inpColor ? (inpColor.value.trim() || 'black') : ((reportStructure.pageBorder && reportStructure.pageBorder.color) || 'black');
+      const widthVal = inpWidth ? (inpWidth.value.trim() || '1.5') : ((reportStructure.pageBorder && reportStructure.pageBorder.width) || '1.5');
+
+      if (hfEnabled && pbEnabled) {
+        showToast('⚠ Header/footer and page border options are mutually exclusive.');
+        throw new Error('Header/footer and page border options are mutually exclusive. Please enable only one.');
+      }
+
+      reportStructure.pageBorder = {
+        enabled: pbEnabled,
+        border_num: borderNum,
+        color: colorVal,
+        width: widthVal,
+      };
 
       // Pre-check: If an image element has no image at all, stop before sending anything
       for (let sIdx = 0; sIdx < (reportStructure.sections || []).length; sIdx++) {
@@ -3099,13 +3305,14 @@
         authors: authorsPayload,
       });
 
-      // 4. POST /abstract-keywords/ with abstract and keywords
+      // 4. POST /abstract-keywords/ with abstract, keywords, and border
       await postJson('/abstract-keywords/', {
         abstract: (reportStructure.abstract || '').trim(),
         keywords: (reportStructure.keywords || '').trim(),
+        border: reportStructure.border || 'none',
       });
 
-      // 5. POST /sections/ with clean sections payload (no previewData or large fields)
+      // 5. POST /sections/ with clean sections payload and header_footer
       const cleanSections = (reportStructure.sections || []).map(sec => {
         const cleanElements = (sec.elements || []).map(elem => {
           if (elem.type === 'subsection') {
@@ -3132,11 +3339,14 @@
           } else if (elem.type === 'table') {
             const cols = parseInt(elem.columnsCount, 10) || (elem.gridData && elem.gridData[0] ? elem.gridData[0].length : 2);
             const rows = parseInt(elem.rowsCount, 10) || (elem.gridData ? elem.gridData.length : 2);
+            const tableType = (elem.table_type || elem.tableType || 'none').toLowerCase() === 'full' ? 'full' : 'none';
             return {
               type: 'table',
               caption: elem.caption || '',
               columnsCount: cols,
               rowsCount: rows,
+              table_type: tableType,
+              tableType: tableType,
               gridData: Array.isArray(elem.gridData) ? elem.gridData : [],
             };
           } else if (elem.type === 'equation') {
@@ -3156,7 +3366,11 @@
         };
       });
 
-      await postJson('/sections/', { sections: cleanSections });
+      await postJson('/sections/', {
+        sections: cleanSections,
+        header_footer: reportStructure.headerFooter,
+        page_border: reportStructure.pageBorder,
+      });
     }
 
     // Expose on window for debugging & tests
@@ -3430,6 +3644,7 @@
           } else if (elem.type === 'table') {
             const cols = elem.columnsCount || 4;
             const rows = elem.rowsCount || 3;
+            const tableType = (elem.table_type || elem.tableType || 'none').toLowerCase();
             const hasData = Boolean(elem.gridData && elem.gridData.length > 0 && elem.gridData.some(r => r.some(c => c && c.trim() !== '')));
 
             elemCard.innerHTML = `
@@ -3450,6 +3665,19 @@
                 <div class="table-field-group">
                   <label class="table-field-label">Rows (inc. heading):</label>
                   <input type="number" class="element-input table-num-input" min="1" max="50" value="${rows}" data-action="update-table-rows-count" title="Number of rows including header row">
+                </div>
+                <div class="table-field-group">
+                  <label class="table-field-label">Width:</label>
+                  <div style="display: flex; gap: 12px; align-items: center; height: 33px;">
+                    <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 12.5px;">
+                      <input type="radio" name="table_type_${sec.id}_${elemIndex}" value="none" ${tableType !== 'full' ? 'checked' : ''} data-action="update-table-type" style="cursor: pointer;">
+                      <span>none</span>
+                    </label>
+                    <label style="display: inline-flex; align-items: center; gap: 5px; cursor: pointer; font-size: 12.5px;">
+                      <input type="radio" name="table_type_${sec.id}_${elemIndex}" value="full" ${tableType === 'full' ? 'checked' : ''} data-action="update-table-type" style="cursor: pointer;">
+                      <span>full</span>
+                    </label>
+                  </div>
                 </div>
                 <button type="button" class="btn-add-table-data" data-action="open-table-modal" style="margin-left: auto;">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>
@@ -3575,39 +3803,10 @@
       });
     }
 
-    function syncAbstractInputs() {
-      if (reportAbstract) reportAbstract.value = reportStructure.abstract || '';
-      if (reportKeywords) reportKeywords.value = reportStructure.keywords || '';
-      updateAbstractWordCount();
-      renderKeywordTags();
-      updateAbstractDashboardBadge();
-    }
-
-    function updateAbstractWordCount() {
-      if (!abstractWordCount || !reportAbstract) return;
-      const text = (reportAbstract.value || '').trim();
-      const count = text ? text.split(/\s+/).filter(Boolean).length : 0;
-      abstractWordCount.textContent = `${count} word${count === 1 ? '' : 's'}`;
-    }
-
-    function renderKeywordTags() {
-      if (!keywordsTagList || !reportKeywords) return;
-      keywordsTagList.innerHTML = '';
-      const raw = reportKeywords.value || '';
-      const tags = raw.split(',').map(s => s.trim()).filter(Boolean);
-      tags.forEach(tag => {
-        const pill = document.createElement('span');
-        pill.className = 'keyword-pill-tag';
-        pill.textContent = tag;
-        keywordsTagList.appendChild(pill);
-      });
-    }
-
     function updateAbstractDashboardBadge() {
       if (!abstractStatusBadge) return;
       const hasAbstract = Boolean((reportStructure.abstract || '').trim());
-      const hasKeywords = Boolean((reportStructure.keywords || '').trim());
-      if (hasAbstract || hasKeywords) {
+      if (hasAbstract) {
         abstractStatusBadge.style.display = 'inline-flex';
         abstractStatusBadge.textContent = '✓ Defined';
       } else {
@@ -3615,13 +3814,110 @@
       }
     }
 
+    function syncAbstractInputs() {
+      if (reportAbstract) reportAbstract.value = reportStructure.abstract || '';
+      if (reportKeywords) reportKeywords.value = reportStructure.keywords || '';
+      const borderVal = reportStructure.border || 'none';
+      const borderRadio = document.querySelector(`input[name="abstractBorder"][value="${borderVal}"]`);
+      if (borderRadio) borderRadio.checked = true;
+      updateAbstractWordCount();
+      renderKeywordTags();
+      updateAbstractDashboardBadge();
+    }
+
+    function enforceHfLimits(selector, hintId) {
+      const inputs = Array.from(document.querySelectorAll(selector));
+      const filled = inputs.filter(inp => inp.value.trim().length > 0);
+      const hint = document.getElementById(hintId);
+
+      if (filled.length >= 2) {
+        inputs.forEach(inp => {
+          if (!inp.value.trim()) {
+            inp.disabled = true;
+            inp.placeholder = 'Max 2 filled';
+          } else {
+            inp.disabled = false;
+          }
+        });
+        if (hint) {
+          hint.textContent = '2 of 2 boxes used';
+          hint.style.color = '#2563eb';
+        }
+      } else {
+        inputs.forEach(inp => {
+          inp.disabled = false;
+          const side = inp.dataset.side === 'L' ? 'Left' : (inp.dataset.side === 'C' ? 'Center' : 'Right');
+          const prefix = selector.includes('header') ? 'Header' : 'Footer';
+          inp.placeholder = `${prefix} ${side}`;
+        });
+        if (hint) {
+          hint.textContent = `${filled.length} of 2 boxes used`;
+          hint.style.color = 'var(--text-secondary)';
+        }
+      }
+    }
+
+    function syncHeaderFooterInputs() {
+      const chkHf = document.getElementById('chkHeaderFooter');
+      const hfContainer = document.getElementById('headerFooterContainer');
+      const hf = reportStructure.headerFooter || { enabled: false, headers: {}, footers: {} };
+
+      if (chkHf) {
+        chkHf.checked = Boolean(hf.enabled);
+      }
+      if (hfContainer) {
+        hfContainer.style.display = hf.enabled ? 'block' : 'none';
+      }
+
+      const hl = document.getElementById('headerLeft');
+      const hc = document.getElementById('headerCenter');
+      const hr = document.getElementById('headerRight');
+      const fl = document.getElementById('footerLeft');
+      const fc = document.getElementById('footerCenter');
+      const fr = document.getElementById('footerRight');
+
+      if (hl) hl.value = (hf.headers && (hf.headers.L || hf.headers.left)) || '';
+      if (hc) hc.value = (hf.headers && (hf.headers.C || hf.headers.center)) || '';
+      if (hr) hr.value = (hf.headers && (hf.headers.R || hf.headers.right)) || '';
+      if (fl) fl.value = (hf.footers && (hf.footers.L || hf.footers.left)) || '';
+      if (fc) fc.value = (hf.footers && (hf.footers.C || hf.footers.center)) || '';
+      if (fr) fr.value = (hf.footers && (hf.footers.R || hf.footers.right)) || '';
+
+      enforceHfLimits('.hf-header-input', 'headerCountHint');
+      enforceHfLimits('.hf-footer-input', 'footerCountHint');
+    }
+
+    function syncPageBorderInputs() {
+      const chkPb = document.getElementById('chkPageBorder');
+      const pbContainer = document.getElementById('pageBorderContainer');
+      const pb = reportStructure.pageBorder || { enabled: false, border_num: 1, color: 'black', width: '1.5' };
+
+      if (chkPb) {
+        chkPb.checked = Boolean(pb.enabled);
+      }
+      if (pbContainer) {
+        pbContainer.style.display = pb.enabled ? 'block' : 'none';
+      }
+
+      const selStyle = document.getElementById('pageBorderStyle');
+      const inpColor = document.getElementById('pageBorderColor');
+      const inpWidth = document.getElementById('pageBorderWidth');
+
+      if (selStyle) selStyle.value = String(pb.border_num || 1);
+      if (inpColor) inpColor.value = pb.color || 'black';
+      if (inpWidth) inpWidth.value = pb.width || '1.5';
+    }
+
     function syncContextInputs() {
       if (reportTitleInput) reportTitleInput.value = reportStructure.title || '';
       renderAuthors();
+      syncHeaderFooterInputs();
+      syncPageBorderInputs();
       renderSections();
     }
 
     function updateGenerateSummary() {
+      const summaryTemplate = document.getElementById('summaryTemplateText');
       const summaryTitle = document.getElementById('summaryTitleText');
       const summaryAuthor = document.getElementById('summaryAuthorText');
       const summarySections = document.getElementById('summarySectionsText');
@@ -3629,10 +3925,19 @@
       const summaryAbstract = document.getElementById('summaryAbstractText');
       const summaryKeywords = document.getElementById('summaryKeywordsText');
 
-      if (summaryTitle) summaryTitle.textContent = `Title: ${reportStructure.title || 'Untitled'}`;
+      const templateVal = reportStructure.template || 'ieee';
+      const templateRadio = document.querySelector(`input[name="reportTemplate"][value="${templateVal}"]`);
+      if (templateRadio) templateRadio.checked = true;
+
+      if (summaryTemplate) {
+        summaryTemplate.textContent = `Template: ${templateVal === 'report' ? 'Report' : 'IEEE'}`;
+      }
+      if (summaryTitle) {
+        summaryTitle.textContent = templateVal === 'report' ? `Title: ${reportStructure.title || 'None (Not used in Report)'}` : `Title: ${reportStructure.title || 'Untitled'}`;
+      }
       if (summaryAuthor) {
         const authorTexts = getFormattedAuthors();
-        summaryAuthor.textContent = `Author(s): ${authorTexts.length ? authorTexts.join(', ') : 'Anonymous'}`;
+        summaryAuthor.textContent = templateVal === 'report' ? `Author(s): ${authorTexts.length ? authorTexts.join(', ') : 'None (Not used in Report)'}` : `Author(s): ${authorTexts.length ? authorTexts.join(', ') : 'Anonymous'}`;
       }
       if (summaryReferences) {
         const refCount = (reportStructure.references || []).length;
@@ -3645,7 +3950,7 @@
       }
       if (summaryKeywords) {
         const kw = (reportStructure.keywords || '').trim();
-        summaryKeywords.textContent = kw ? `Keywords: ${kw}` : 'Keywords: None defined';
+        summaryKeywords.textContent = templateVal === 'report' ? `Keywords: ${kw || 'None'} (Not used in Report)` : (kw ? `Keywords: ${kw}` : 'Keywords: None defined');
       }
       if (summarySections) {
         let elemCount = 0;
@@ -3694,6 +3999,10 @@
           if (action === 'update-table-rows-count') {
             const val = parseInt(e.target.value, 10);
             if (val && val > 0) elem.rowsCount = Math.min(Math.max(val, 1), 50);
+          }
+          if (action === 'update-table-type') {
+            elem.table_type = e.target.value;
+            elem.tableType = e.target.value;
           }
         }
       });
@@ -3852,6 +4161,8 @@
             caption: `Table ${section.elements.length + 1}: Data Summary`,
             columnsCount: 3,
             rowsCount: 3,
+            table_type: 'none',
+            tableType: 'none',
             gridData: [
               ['Column 1', 'Column 2', 'Column 3'],
               ['', '', ''],
@@ -3922,6 +4233,19 @@
           processImageFile(file, elem);
         } else if (e.target.dataset.action === 'update-table-cols' || e.target.dataset.action === 'update-table-rows-count') {
           renderSections();
+        } else if (e.target.dataset.action === 'update-table-type') {
+          const elemCard = e.target.closest('.element-card');
+          const secCard = e.target.closest('.section-card');
+          if (elemCard && secCard) {
+            const sec = reportStructure.sections.find(s => s.id === secCard.dataset.secId);
+            if (sec) {
+              const elem = sec.elements[parseInt(elemCard.dataset.elemIdx, 10)];
+              if (elem) {
+                elem.table_type = e.target.value;
+                elem.tableType = e.target.value;
+              }
+            }
+          }
         }
       });
 
@@ -4138,11 +4462,120 @@
       btnSaveAbstract.addEventListener('click', () => {
         if (reportAbstract) reportStructure.abstract = reportAbstract.value.trim();
         if (reportKeywords) reportStructure.keywords = reportKeywords.value.trim();
+        const borderRadio = document.querySelector('input[name="abstractBorder"]:checked');
+        if (borderRadio) reportStructure.border = borderRadio.value;
         updateAbstractDashboardBadge();
         updateGenerateSummary();
         showToast('✓ Saved Abstract & Keywords');
       });
     }
+
+    // Border radio listener
+    document.querySelectorAll('input[name="abstractBorder"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        reportStructure.border = e.target.value;
+      });
+    });
+
+    // Template radio listener
+    document.querySelectorAll('input[name="reportTemplate"]').forEach(radio => {
+      radio.addEventListener('change', (e) => {
+        reportStructure.template = e.target.value;
+        updateGenerateSummary();
+      });
+    });
+
+    // Header/Footer & Page Border Checkbox and Inputs Listeners (Mutually Exclusive)
+    const chkHf = document.getElementById('chkHeaderFooter');
+    const chkPb = document.getElementById('chkPageBorder');
+    const hfContainer = document.getElementById('headerFooterContainer');
+    const pbContainer = document.getElementById('pageBorderContainer');
+
+    if (chkHf) {
+      chkHf.addEventListener('change', (e) => {
+        const enabled = e.target.checked;
+        if (!reportStructure.headerFooter) {
+          reportStructure.headerFooter = { enabled: false, headers: {}, footers: {} };
+        }
+        reportStructure.headerFooter.enabled = enabled;
+        if (hfContainer) hfContainer.style.display = enabled ? 'block' : 'none';
+
+        // Mutually exclusive: checking Header/Footer unchecks Page Border
+        if (enabled) {
+          if (chkPb) chkPb.checked = false;
+          if (!reportStructure.pageBorder) {
+            reportStructure.pageBorder = { enabled: false, border_num: 1, color: 'black', width: '1.5' };
+          }
+          reportStructure.pageBorder.enabled = false;
+          if (pbContainer) pbContainer.style.display = 'none';
+        }
+      });
+    }
+
+    if (chkPb) {
+      chkPb.addEventListener('change', (e) => {
+        const enabled = e.target.checked;
+        if (!reportStructure.pageBorder) {
+          reportStructure.pageBorder = { enabled: false, border_num: 1, color: 'black', width: '1.5' };
+        }
+        reportStructure.pageBorder.enabled = enabled;
+        if (pbContainer) pbContainer.style.display = enabled ? 'block' : 'none';
+
+        // Mutually exclusive: checking Page Border unchecks Header/Footer
+        if (enabled) {
+          if (chkHf) chkHf.checked = false;
+          if (!reportStructure.headerFooter) {
+            reportStructure.headerFooter = { enabled: false, headers: {}, footers: {} };
+          }
+          reportStructure.headerFooter.enabled = false;
+          if (hfContainer) hfContainer.style.display = 'none';
+        }
+      });
+    }
+
+    const selPbStyle = document.getElementById('pageBorderStyle');
+    if (selPbStyle) {
+      selPbStyle.addEventListener('change', (e) => {
+        if (!reportStructure.pageBorder) reportStructure.pageBorder = { enabled: true, border_num: 1, color: 'black', width: '1.5' };
+        reportStructure.pageBorder.border_num = parseInt(e.target.value, 10) || 1;
+      });
+    }
+    const inpPbColor = document.getElementById('pageBorderColor');
+    if (inpPbColor) {
+      inpPbColor.addEventListener('input', (e) => {
+        if (!reportStructure.pageBorder) reportStructure.pageBorder = { enabled: true, border_num: 1, color: 'black', width: '1.5' };
+        reportStructure.pageBorder.color = e.target.value.trim() || 'black';
+      });
+    }
+    const inpPbWidth = document.getElementById('pageBorderWidth');
+    if (inpPbWidth) {
+      inpPbWidth.addEventListener('input', (e) => {
+        if (!reportStructure.pageBorder) reportStructure.pageBorder = { enabled: true, border_num: 1, color: 'black', width: '1.5' };
+        reportStructure.pageBorder.width = e.target.value.trim() || '1.5';
+      });
+    }
+
+    document.querySelectorAll('.hf-header-input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        enforceHfLimits('.hf-header-input', 'headerCountHint');
+        const hl = (document.getElementById('headerLeft')?.value || '').trim();
+        const hc = (document.getElementById('headerCenter')?.value || '').trim();
+        const hr = (document.getElementById('headerRight')?.value || '').trim();
+        if (!reportStructure.headerFooter) reportStructure.headerFooter = { enabled: true, headers: {}, footers: {} };
+        reportStructure.headerFooter.headers = { L: hl, C: hc, R: hr };
+      });
+    });
+
+    document.querySelectorAll('.hf-footer-input').forEach(inp => {
+      inp.addEventListener('input', () => {
+        enforceHfLimits('.hf-footer-input', 'footerCountHint');
+        const fl = (document.getElementById('footerLeft')?.value || '').trim();
+        const fc = (document.getElementById('footerCenter')?.value || '').trim();
+        const fr = (document.getElementById('footerRight')?.value || '').trim();
+        if (!reportStructure.headerFooter) reportStructure.headerFooter = { enabled: true, headers: {}, footers: {} };
+        reportStructure.headerFooter.footers = { L: fl, C: fc, R: fr };
+      });
+    });
 
     // Save Context Button (in-page, with Django CSRF & POST sync)
     if (btnSaveContext) {
@@ -4198,12 +4631,15 @@
         // 2. Request PDF generation
         try {
           const csrfToken = getCSRFToken();
+          const templateChoice = document.querySelector('input[name="reportTemplate"]:checked')?.value || reportStructure.template || 'ieee';
           const res = await fetch('/generate/', {
             method: 'POST',
             credentials: 'same-origin',
             headers: {
               'X-CSRFToken': csrfToken,
+              'Content-Type': 'application/json',
             },
+            body: JSON.stringify({ template: templateChoice }),
           });
 
           if (res.ok) {
@@ -4395,13 +4831,15 @@
 
         // 2. Request LaTeX code generation
         const csrfToken = getCSRFToken();
+        const templateChoice = document.querySelector('input[name="reportTemplate"]:checked')?.value || reportStructure.template || 'ieee';
         const res = await fetch('/generate-code/', {
           method: 'POST',
           credentials: 'same-origin',
           headers: {
             'X-CSRFToken': csrfToken,
             'Content-Type': 'application/json'
-          }
+          },
+          body: JSON.stringify({ template: templateChoice })
         });
 
         let data = {};
@@ -4557,6 +4995,7 @@
     updateAbstractDashboardBadge();
     syncAbstractInputs();
     syncContextInputs();
+    updateGenerateSummary();
 
     // Activate the view matching current URL path, Django initial view, or hash
     const initialView = resolveInitialView();

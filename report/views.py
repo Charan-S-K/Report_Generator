@@ -233,13 +233,15 @@ def abstract_keywords_view(request):
     if request.method == "GET":
         abstract = request.session.get("abstract", "")
         keywords = request.session.get("keywords", "")
+        border = request.session.get("border", "none")
         return JsonResponse({
             "status": "success",
             "abstract": abstract,
             "keywords": keywords,
+            "border": border,
         })
 
-    # POST: Save abstract and keywords
+    # POST: Save abstract, keywords, and border
     try:
         payload = json.loads(request.body.decode("utf-8")) if request.body else {}
     except (ValueError, TypeError, UnicodeDecodeError):
@@ -265,15 +267,66 @@ def abstract_keywords_view(request):
     else:
         return JsonResponse({"error": "'keywords' must be a string or list of strings."}, status=400)
 
+    # Validate border option: None (default), Single, Double
+    raw_border = payload.get("border", "none")
+    border = str(raw_border or "none").strip().lower()
+    if border not in ("none", "single", "double"):
+        border = "none"
+
     request.session["abstract"] = abstract
     request.session["keywords"] = keywords
+    request.session["border"] = border
     request.session.modified = True
 
     return JsonResponse({
         "status": "success",
         "abstract": abstract,
         "keywords": keywords,
+        "border": border,
     })
+
+
+@require_http_methods(["GET", "POST"])
+def header_footer_view(request):
+    """
+    Save and load header & footer configuration in request.session.
+    GET: returns header_footer stored in the session.
+    POST: accepts {enabled: bool, headers: {L, C, R}, footers: {L, C, R}}.
+    """
+    if request.method == "GET":
+        hf = request.session.get("header_footer", {"enabled": False, "headers": {}, "footers": {}})
+        return JsonResponse({"status": "success", "header_footer": hf})
+
+    try:
+        payload = json.loads(request.body.decode("utf-8")) if request.body else {}
+    except (ValueError, TypeError, UnicodeDecodeError):
+        return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+
+    enabled = bool(payload.get("enabled", False))
+    raw_h = payload.get("headers", {}) if isinstance(payload.get("headers"), dict) else {}
+    raw_f = payload.get("footers", {}) if isinstance(payload.get("footers"), dict) else {}
+    headers = {
+        "L": str(raw_h.get("L") if "L" in raw_h else raw_h.get("left", "")).strip(),
+        "C": str(raw_h.get("C") if "C" in raw_h else raw_h.get("center", "")).strip(),
+        "R": str(raw_h.get("R") if "R" in raw_h else raw_h.get("right", "")).strip(),
+    }
+    footers = {
+        "L": str(raw_f.get("L") if "L" in raw_f else raw_f.get("left", "")).strip(),
+        "C": str(raw_f.get("C") if "C" in raw_f else raw_f.get("center", "")).strip(),
+        "R": str(raw_f.get("R") if "R" in raw_f else raw_f.get("right", "")).strip(),
+    }
+    if enabled:
+        filled_h = [k for k, v in headers.items() if v]
+        filled_f = [k for k, v in footers.items() if v]
+        if len(filled_h) > 2:
+            return JsonResponse({"error": "At most 2 header fields can be filled (Left, Center, Right)."}, status=400)
+        if len(filled_f) > 2:
+            return JsonResponse({"error": "At most 2 footer fields can be filled (Left, Center, Right)."}, status=400)
+
+    hf_data = {"enabled": enabled, "headers": headers, "footers": footers}
+    request.session["header_footer"] = hf_data
+    request.session.modified = True
+    return JsonResponse({"status": "success", "header_footer": hf_data})
 
 
 VALID_ELEMENT_TYPES = {"subsection", "image", "table", "equation", "content"}
@@ -289,9 +342,13 @@ def sections_view(request):
     """
     if request.method == "GET":
         sections = request.session.get("sections", [])
+        header_footer = request.session.get("header_footer", {"enabled": False, "headers": {}, "footers": {}})
+        page_border = request.session.get("page_border", {"enabled": False, "border_num": 1, "color": "black", "width": "1.5"})
         return JsonResponse({
             "status": "success",
             "sections": sections,
+            "header_footer": header_footer,
+            "page_border": page_border,
             "count": len(sections),
         })
 
@@ -300,6 +357,65 @@ def sections_view(request):
         payload = json.loads(request.body.decode("utf-8")) if request.body else {}
     except (ValueError, TypeError, UnicodeDecodeError):
         return JsonResponse({"error": "Invalid JSON payload."}, status=400)
+
+    # Save header_footer if provided in payload
+    if isinstance(payload, dict) and "header_footer" in payload:
+        raw_hf = payload.get("header_footer")
+        if isinstance(raw_hf, dict):
+            enabled = bool(raw_hf.get("enabled", False))
+            raw_h = raw_hf.get("headers", {}) if isinstance(raw_hf.get("headers"), dict) else {}
+            raw_f = raw_hf.get("footers", {}) if isinstance(raw_hf.get("footers"), dict) else {}
+            headers = {
+                "L": str(raw_h.get("L") if "L" in raw_h else raw_h.get("left", "")).strip(),
+                "C": str(raw_h.get("C") if "C" in raw_h else raw_h.get("center", "")).strip(),
+                "R": str(raw_h.get("R") if "R" in raw_h else raw_h.get("right", "")).strip(),
+            }
+            footers = {
+                "L": str(raw_f.get("L") if "L" in raw_f else raw_f.get("left", "")).strip(),
+                "C": str(raw_f.get("C") if "C" in raw_f else raw_f.get("center", "")).strip(),
+                "R": str(raw_f.get("R") if "R" in raw_f else raw_f.get("right", "")).strip(),
+            }
+            if enabled:
+                filled_h = [k for k, v in headers.items() if v]
+                filled_f = [k for k, v in footers.items() if v]
+                if len(filled_h) > 2:
+                    return JsonResponse({"error": "At most 2 header fields can be filled (Left, Center, Right)."}, status=400)
+                if len(filled_f) > 2:
+                    return JsonResponse({"error": "At most 2 footer fields can be filled (Left, Center, Right)."}, status=400)
+            request.session["header_footer"] = {
+                "enabled": enabled,
+                "headers": headers,
+                "footers": footers,
+            }
+
+    # Save page_border if provided in payload
+    if isinstance(payload, dict) and "page_border" in payload:
+        raw_pb = payload.get("page_border")
+        if isinstance(raw_pb, dict):
+            pb_enabled = bool(raw_pb.get("enabled", False))
+            raw_bnum = raw_pb.get("border_num", 1)
+            try:
+                border_num = int(raw_bnum)
+                if border_num not in (1, 2):
+                    border_num = 1
+            except (ValueError, TypeError):
+                border_num = 1
+            color = str(raw_pb.get("color", "black") or "black").strip()
+            width = str(raw_pb.get("width", "1.5") or "1.5").strip()
+            request.session["page_border"] = {
+                "enabled": pb_enabled,
+                "border_num": border_num,
+                "color": color,
+                "width": width,
+            }
+
+    # Check mutual exclusivity
+    cur_hf = request.session.get("header_footer", {})
+    cur_pb = request.session.get("page_border", {})
+    if cur_hf.get("enabled") and cur_pb.get("enabled"):
+        return JsonResponse({
+            "error": "Header/footer and page border options are mutually exclusive. Please enable only one."
+        }, status=400)
 
     # Support {sections: [...]} or directly a list of sections
     if isinstance(payload, list):
@@ -423,12 +539,23 @@ def sections_view(request):
                 if rows_count is None:
                     rows_count = len(raw_grid)
 
+                raw_table_type = str(
+                    elem.get("table_type")
+                    or elem.get("tableType")
+                    or elem.get("table_mode")
+                    or elem.get("tableMode")
+                    or "none"
+                ).strip().lower()
+                table_type = "full" if raw_table_type == "full" else "none"
+
                 stored_elements.append({
                     "type": "table",
                     "caption": caption,
                     "columnsCount": int(cols_count),
                     "rowsCount": int(rows_count),
                     "gridData": raw_grid,
+                    "table_type": table_type,
+                    "tableType": table_type,
                 })
 
             elif elem_type == "equation":
@@ -590,10 +717,11 @@ def record_rate_limit_request(session):
     session.modified = True
 
 
-def validate_report_data(session_data, session_key):
+def validate_report_data(session_data, session_key, template: str = "ieee"):
     """
     Validate all session report data before generating the document:
-      - Title present and non-empty.
+      - Title present and non-empty (required for IEEE template, not required for Report).
+      - Header & Footer limits (at most 2 entries each when enabled).
       - At least one section present.
       - Image IDs valid, belong to this session, and not expired.
       - Table sizes consistent.
@@ -604,10 +732,43 @@ def validate_report_data(session_data, session_key):
     errors = []
     valid_images = {}
 
-    # 1. Title validation
-    title = str(session_data.get("title", "") or "").strip()
-    if not title:
-        errors.append("Document title is required and cannot be empty.")
+    template_type = str(template or session_data.get("template") or "ieee").strip().lower()
+    if template_type not in ("ieee", "report"):
+        template_type = "ieee"
+
+    # 1. Title validation (required for IEEE, not called or required for Report)
+    if template_type == "ieee":
+        title = str(session_data.get("title", "") or "").strip()
+        if not title:
+            errors.append("Document title is required and cannot be empty.")
+
+    # 1.1 Header and footer / Page border mutual exclusivity and limits
+    header_footer = session_data.get("header_footer", {})
+    page_border = session_data.get("page_border", {})
+    hf_enabled = bool(isinstance(header_footer, dict) and header_footer.get("enabled"))
+    pb_enabled = bool(isinstance(page_border, dict) and page_border.get("enabled"))
+
+    if hf_enabled and pb_enabled:
+        errors.append("Header/footer and page border options are mutually exclusive. Please enable only one.")
+
+    if hf_enabled:
+        headers = header_footer.get("headers", {})
+        footers = header_footer.get("footers", {})
+        filled_headers = [
+            side for side in ("L", "C", "R")
+            if (headers.get(side) if side in headers else headers.get(side.lower()))
+            and str(headers.get(side) if side in headers else headers.get(side.lower())).strip()
+        ]
+        if len(filled_headers) > 2:
+            errors.append("At most 2 header fields can be filled (Left, Center, Right).")
+
+        filled_footers = [
+            side for side in ("L", "C", "R")
+            if (footers.get(side) if side in footers else footers.get(side.lower()))
+            and str(footers.get(side) if side in footers else footers.get(side.lower())).strip()
+        ]
+        if len(filled_footers) > 2:
+            errors.append("At most 2 footer fields can be filled (Left, Center, Right).")
 
     # 2. Sections validation
     sections = session_data.get("sections", [])
@@ -737,18 +898,40 @@ def generate_view(request):
         request.session.save()
     session_key = request.session.session_key
 
+    # Extract template choice ("ieee" or "report", default "ieee")
+    template_choice = None
+    if request.body:
+        try:
+            body_data = json.loads(request.body.decode("utf-8"))
+            if isinstance(body_data, dict):
+                template_choice = body_data.get("template")
+        except Exception:
+            pass
+    if not template_choice:
+        template_choice = request.POST.get("template") or request.GET.get("template") or request.session.get("template", "ieee")
+
+    template_type = str(template_choice or "ieee").strip().lower()
+    if template_type not in ("ieee", "report"):
+        template_type = "ieee"
+    request.session["template"] = template_type
+    request.session.modified = True
+
     # 3. Load all data from session
     session_data = {
         "title": request.session.get("title", ""),
         "authors": request.session.get("authors", []),
         "abstract": request.session.get("abstract", ""),
         "keywords": request.session.get("keywords", ""),
+        "border": request.session.get("border", "none"),
+        "header_footer": request.session.get("header_footer", {"enabled": False, "headers": {}, "footers": {}}),
+        "page_border": request.session.get("page_border", {"enabled": False, "border_num": 1, "color": "black", "width": "1.5"}),
         "sections": request.session.get("sections", []),
         "references": request.session.get("references", []),
+        "template": template_type,
     }
 
     # 4. Validation
-    errors, valid_images = validate_report_data(session_data, session_key)
+    errors, valid_images = validate_report_data(session_data, session_key, template=template_type)
     if errors:
         return JsonResponse({"status": "error", "errors": errors}, status=400)
 
@@ -757,7 +940,7 @@ def generate_view(request):
 
     # 6. Build report
     try:
-        doc = build_report(session_data, images=valid_images, session_key=session_key)
+        doc = build_report(session_data, images=valid_images, session_key=session_key, template=template_type)
     except (ValidationError, PermissionDenied) as e:
         return JsonResponse({"status": "error", "errors": [str(e)]}, status=400)
     except Exception as e:
@@ -805,7 +988,7 @@ def generate_view(request):
 
     # 9. Return application/pdf as attachment with sanitized filename
     response = HttpResponse(pdf_bytes, content_type="application/pdf")
-    safe_name = sanitize_filename(session_data.get("title", ""))
+    safe_name = sanitize_filename(session_data.get("title", ""), fallback="report")
     response["Content-Disposition"] = f'attachment; filename="{safe_name}.pdf"'
     return response
 
@@ -815,28 +998,56 @@ def generate_view(request):
 def generate_code_view(request):
     """
     Build report and return the generated LaTeX code via doc.get_template().
-    GET / POST: Reads session data, builds the IEEE LaTeX document, and returns
+    GET / POST: Reads session data, builds the IEEE or Report LaTeX document, and returns
     the complete code string without compiling to PDF.
     """
     if not request.session.session_key:
         request.session.save()
     session_key = request.session.session_key
 
+    # Extract template choice ("ieee" or "report", default "ieee")
+    template_choice = None
+    if request.body:
+        try:
+            body_data = json.loads(request.body.decode("utf-8"))
+            if isinstance(body_data, dict):
+                template_choice = body_data.get("template")
+        except Exception:
+            pass
+    if not template_choice:
+        template_choice = request.POST.get("template") or request.GET.get("template") or request.session.get("template", "ieee")
+
+    template_type = str(template_choice or "ieee").strip().lower()
+    if template_type not in ("ieee", "report"):
+        template_type = "ieee"
+    request.session["template"] = template_type
+    request.session.modified = True
+
     session_data = {
         "title": request.session.get("title", ""),
         "authors": request.session.get("authors", []),
         "abstract": request.session.get("abstract", ""),
         "keywords": request.session.get("keywords", ""),
+        "border": request.session.get("border", "none"),
+        "header_footer": request.session.get("header_footer", {"enabled": False, "headers": {}, "footers": {}}),
+        "page_border": request.session.get("page_border", {"enabled": False, "border_num": 1, "color": "black", "width": "1.5"}),
         "sections": request.session.get("sections", []),
         "references": request.session.get("references", []),
+        "template": template_type,
     }
 
-    errors, valid_images = validate_report_data(session_data, session_key)
+    errors, valid_images = validate_report_data(session_data, session_key, template=template_type)
     if errors:
         return JsonResponse({"status": "error", "errors": errors}, status=400)
 
     try:
-        doc = build_report(session_data, images=valid_images, session_key=session_key, generate_code=True)
+        doc = build_report(
+            session_data,
+            images=valid_images,
+            session_key=session_key,
+            generate_code=True,
+            template=template_type
+        )
         code = doc.get_template()
     except (ValidationError, PermissionDenied) as e:
         return JsonResponse({"status": "error", "errors": [str(e)]}, status=400)

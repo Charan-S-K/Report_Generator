@@ -34,6 +34,10 @@ urlpatterns = [
     path('sections/', views.sections_view, name='sections'),
     path('api/sections/', views.sections_view, name='api_sections'),
 
+    # Header & Footer API endpoints
+    path('header-footer/', views.header_footer_view, name='header_footer'),
+    path('api/header-footer/', views.header_footer_view, name='api_header_footer'),
+
     # Step 6: Image Upload API endpoints
     path('images/upload/', views.upload_image_view, name='upload_image'),
     path('api/images/upload/', views.upload_image_view, name='api_upload_image'),

@@ -4,9 +4,18 @@ Follows IEEE conference style requirements and calls only public methods on ieee
 """
 import os
 import re
+import importlib.util
+from pathlib import Path
 from django.core.exceptions import ValidationError, PermissionDenied
 from ieee import ieee
 from .models import UploadedImage, get_image_for_session
+
+# Load top-level report.py (class report) avoiding collision with Django app package report/
+_report_file = Path(__file__).resolve().parent.parent / "report.py"
+_spec = importlib.util.spec_from_file_location("report_module", _report_file)
+_mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_mod)
+report = _mod.report
 
 # Characters to escape in LaTeX prose and metadata
 LATEX_ESCAPE_MAP = {
@@ -133,9 +142,15 @@ def validate_equation(eq_str: str) -> None:
         raise ValidationError("Equation has unbalanced curly braces (unclosed opening brace).")
 
 
-def build_report(data: dict, images=None, session_key: str = None, generate_code: bool = False) -> ieee:
+def build_report(
+    data: dict,
+    images=None,
+    session_key: str = None,
+    generate_code: bool = False,
+    template: str = "ieee"
+) -> object:
     """
-    Build a fresh IEEE LaTeX document object from plain session JSON data.
+    Build a fresh LaTeX document object (IEEE or Report) from plain session JSON data.
     
     Parameters:
       data: Dictionary containing reportStructure:
@@ -143,64 +158,137 @@ def build_report(data: dict, images=None, session_key: str = None, generate_code
             - authors (list of {name, affiliation})
             - abstract (str)
             - keywords (str)
+            - border (str: 'none', 'single', 'double')
+            - header_footer (dict: {enabled: bool, headers: dict, footers: dict})
             - references (list of {title, link})
             - sections (list of {title, context, elements})
       images: Optional dict of {image_id: UploadedImage or bytes} or queryset.
       session_key: Optional session key for verifying image ownership.
       generate_code: If True, uses add_gen_image for code generation output.
                     If False (default), uses add_uploaded_image for PDF compilation.
+      template: 'ieee' (default) or 'report'.
 
     Returns:
-      A freshly instantiated `ieee` object.
+      A freshly instantiated `ieee` or `report` document object.
     """
     if not isinstance(data, dict):
         raise ValidationError("Report data must be a dictionary.")
 
-    doc = ieee()
+    template_type = str(template or data.get("template") or "ieee").strip().lower()
+    if template_type not in ("ieee", "report"):
+        template_type = "ieee"
+
+    if template_type == "report":
+        doc = report()
+    else:
+        doc = ieee()
+
     table_count = 0
     image_count = 0
 
-    # 1. Title
-    raw_title = data.get("title", "")
-    clean_title = strip_numbering(raw_title)
-    doc.add_title(escape_latex(clean_title))
-
-    # 2. Authors
-    raw_authors = data.get("authors", [])
-    author_names = []
-    author_affiliations = []
-    for author in raw_authors:
-        if isinstance(author, dict):
-            name = author.get("name", "")
-            aff = author.get("affiliation", "")
-        else:
-            name = str(author)
-            aff = ""
-        author_names.append(escape_latex(name))
-        author_affiliations.append(escape_latex(aff))
-
-    num_authors = len(author_names)
-    if num_authors > 0:
-        doc.add_author(num_authors, author_names, author_affiliations)
-
-    # 3. References metadata (used for citation bounds checking)
+    # References metadata (used for citation bounds checking)
     references = data.get("references", [])
     num_refs = len(references)
 
-    # 4. Abstract and Keywords
-    raw_abstract = data.get("abstract", "")
-    raw_keywords = data.get("keywords", "")
+    if template_type == "report":
+        # 3. Report selected:
+        # Title, authors and keywords are not called and are not required.
+        # 4. Border option (Abstract tab):
+        # Single -> add_abstract(..., border=True). Double -> add_abstract(..., border_two=True). None -> neither.
+        raw_abstract = data.get("abstract", "")
+        clean_abstract = escape_latex(raw_abstract)
+        border_opt = str(data.get("border", "none") or "none").strip().lower()
+        border = (border_opt == "single")
+        border_two = (border_opt == "double")
+        doc.add_abstract(clean_abstract, border=border, border_two=border_two)
 
-    clean_abstract = escape_latex(raw_abstract)
-    clean_keywords = escape_latex(raw_keywords) if raw_keywords else None
+        # Context tab: Header & Footer OR Page Border (Mutually Exclusive, Report template only)
+        page_border = data.get("page_border", {})
+        header_footer = data.get("header_footer", {})
+        pb_enabled = bool(isinstance(page_border, dict) and page_border.get("enabled"))
+        hf_enabled = bool(isinstance(header_footer, dict) and header_footer.get("enabled"))
 
-    # Note: pass keywords only if non-empty, but if None pass "" to prevent ieee.py TypeError
-    if clean_keywords:
-        doc.add_abstract(contain=clean_abstract, keyword=clean_keywords)
+        if pb_enabled and hf_enabled:
+            raise ValidationError("Header/footer and page border options are mutually exclusive. Please enable only one.")
+
+        if pb_enabled:
+            raw_bnum = page_border.get("border_num", 1)
+            try:
+                border_num = int(raw_bnum)
+                if border_num not in (1, 2):
+                    border_num = 1
+            except (ValueError, TypeError):
+                border_num = 1
+            raw_color = str(page_border.get("color", "black") or "black").strip()
+            raw_width = str(page_border.get("width", "1.5") or "1.5").strip()
+            color = escape_latex(raw_color) or "black"
+            width = escape_latex(raw_width) or "1.5"
+
+            doc.add_page_border(
+                border_num=border_num,
+                color=color,
+                width=width
+            )
+        elif hf_enabled:
+            headers = header_footer.get("headers", {})
+            footers = header_footer.get("footers", {})
+
+            filled_headers = []
+            for side in ("L", "C", "R"):
+                val = headers.get(side) if side in headers else headers.get(side.lower())
+                if val and str(val).strip():
+                    filled_headers.append((side, str(val).strip()))
+            if len(filled_headers) > 2:
+                raise ValidationError("At most 2 header fields can be filled (Left, Center, Right).")
+            for side, text in filled_headers:
+                doc.add_head(side, escape_latex(text))
+
+            filled_footers = []
+            for side in ("L", "C", "R"):
+                val = footers.get(side) if side in footers else footers.get(side.lower())
+                if val and str(val).strip():
+                    filled_footers.append((side, str(val).strip()))
+            if len(filled_footers) > 2:
+                raise ValidationError("At most 2 footer fields can be filled (Left, Center, Right).")
+            for side, text in filled_footers:
+                doc.add_foot(side, escape_latex(text))
+
     else:
-        # ieee.py has a bug: if keyword is None, `self.abstract + sam1` crashes because sam1 is None.
-        # Passing "" allows ieee.py to succeed when keywords are empty.
-        doc.add_abstract(contain=clean_abstract, keyword="")
+        # IEEE template: Everything works exactly as it does now.
+        # 1. Title
+        raw_title = data.get("title", "")
+        clean_title = strip_numbering(raw_title)
+        doc.add_title(escape_latex(clean_title))
+
+        # 2. Authors
+        raw_authors = data.get("authors", [])
+        author_names = []
+        author_affiliations = []
+        for author in raw_authors:
+            if isinstance(author, dict):
+                name = author.get("name", "")
+                aff = author.get("affiliation", "")
+            else:
+                name = str(author)
+                aff = ""
+            author_names.append(escape_latex(name))
+            author_affiliations.append(escape_latex(aff))
+
+        num_authors = len(author_names)
+        if num_authors > 0:
+            doc.add_author(num_authors, author_names, author_affiliations)
+
+        # 4. Abstract and Keywords
+        raw_abstract = data.get("abstract", "")
+        raw_keywords = data.get("keywords", "")
+
+        clean_abstract = escape_latex(raw_abstract)
+        clean_keywords = escape_latex(raw_keywords) if raw_keywords else None
+
+        if clean_keywords:
+            doc.add_abstract(contain=clean_abstract, keyword=clean_keywords)
+        else:
+            doc.add_abstract(contain=clean_abstract, keyword="")
 
     # 5. Sections and elements
     sections = data.get("sections", [])
@@ -334,13 +422,30 @@ def build_report(data: dict, images=None, session_key: str = None, generate_code
                     escaped_row += [""] * max(0, cols_count - len(escaped_row))
                     data_rows.append(escaped_row)
 
-                doc.add_table(
-                    columns=cols_count,
-                    head=head,
-                    data=data_rows,
-                    caption=caption,
-                    label=label
-                )
+                table_type = str(
+                    elem.get("table_type")
+                    or elem.get("tableType")
+                    or elem.get("table_mode")
+                    or elem.get("tableMode")
+                    or "none"
+                ).strip().lower()
+
+                if table_type == "full":
+                    doc.add_table_full(
+                        columns=cols_count,
+                        head=head,
+                        data=data_rows,
+                        caption=caption,
+                        label=label
+                    )
+                else:
+                    doc.add_table(
+                        columns=cols_count,
+                        head=head,
+                        data=data_rows,
+                        caption=caption,
+                        label=label
+                    )
 
             elif elem_type == "equation":
                 eq_raw = elem.get("equation", "")

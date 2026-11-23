@@ -617,6 +617,7 @@ class Step5SectionsTests(TestCase):
         self.assertEqual(sec['elements'][1]['image_id'], 101)
         self.assertEqual(sec['elements'][2]['type'], "table")
         self.assertEqual(sec['elements'][2]['columnsCount'], 3)
+        self.assertEqual(sec['elements'][2]['table_type'], "none")
         self.assertEqual(sec['elements'][3]['type'], "equation")
         self.assertEqual(sec['elements'][3]['equation'], "\\min_{\\theta} \\mathcal{L}(\\theta)")
         self.assertEqual(sec['elements'][4]['type'], "subsection")
@@ -1184,6 +1185,38 @@ class Step7BuilderTests(TestCase):
         self.assertIn(r"Latency \& Overhead", tmpl)
         self.assertIn(r"8.4\%", tmpl)
         self.assertIn("Throughput", tmpl)
+        self.assertIn(r"\begin{table}[htbp]", tmpl)
+        self.assertNotIn(r"\begin{strip}", tmpl)
+
+    def test_table_mode_full_calls_add_table_full(self):
+        """Confirm table with table_type='full' calls add_table_full() producing \\begin{strip}."""
+        data = {
+            "title": "Full Table Test",
+            "sections": [
+                {
+                    "title": "Results",
+                    "context": "Context",
+                    "elements": [
+                        {
+                            "type": "table",
+                            "caption": "Table 1: Wide Performance Data",
+                            "columnsCount": 2,
+                            "rowsCount": 2,
+                            "table_type": "full",
+                            "gridData": [
+                                ["Metric", "Value"],
+                                ["Throughput", "1000"]
+                            ]
+                        }
+                    ]
+                }
+            ]
+        }
+        doc = build_report(data)
+        tmpl = doc.get_template()
+        self.assertIn(r"\begin{strip}", tmpl)
+        self.assertNotIn(r"\begin{table}[htbp]", tmpl)
+        self.assertIn("Wide Performance Data", tmpl)
 
     def test_full_report_build_reveals_ieee_template_bugs(self):
         """
@@ -2607,6 +2640,392 @@ class Step10GenerateCodeTests(TestCase):
         self.assertIn(r"\advGetImage{key = image1, width=9cm, type = png}", tex_content)
         self.assertIn(r"\label{fig:image1}", tex_content)
         self.assertNotIn(r"\includegraphics[width=\textwidth]", tex_content)
+
+
+class TemplateSelectorAndFeaturesTests(TestCase):
+    """
+    Test suite for Template Selector (IEEE / Report), Border options, and Header/Footer.
+    """
+
+    def setUp(self):
+        self.client = Client()
+        self.valid_png_bytes = (
+            b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
+            b"\x08\x06\x00\x00\x00\x1f\x15c4\x00\x00\x00\nIDATx\x9cc\x00\x01\x00\x00\x05"
+            b"\x00\x01\r\n-\xb4\x00\x00\x00\x00IEND\xaeB`\x82"
+        )
+
+    def _setup_session(self, title="Strategic Analysis 2026", authors=None, template="ieee", border="none", header_footer=None):
+        session = self.client.session
+        session["title"] = title
+        session["authors"] = authors if authors is not None else [{"name": "Dr. Alex Morgan", "affiliation": "Research Lab"}]
+        session["abstract"] = "Executive abstract content for the document."
+        session["keywords"] = "Strategy, Analysis, Growth"
+        session["border"] = border
+        session["header_footer"] = header_footer if header_footer is not None else {"enabled": False, "headers": {}, "footers": {}}
+        session["template"] = template
+        session["references"] = [
+            {"title": "Global Market Reference 1", "link": "https://example.com/ref1"},
+            {"title": "Technical Report Reference 2", "link": "https://example.com/ref2"},
+        ]
+        session["sections"] = [
+            {
+                "title": "Introduction Section",
+                "context": "Context with citation [r1].",
+                "elements": [
+                    {"type": "subsection", "title": "Overview", "content": "Subsection content with [r2]."},
+                    {"type": "content", "content": "Plain body text with no heading."},
+                ]
+            }
+        ]
+        session.save()
+
+    def test_default_template_is_ieee(self):
+        """When template is omitted or 'ieee', IEEEtran is used with title, authors, keywords."""
+        self._setup_session(template="ieee")
+        res = self.client.post(reverse('generate_code'), json.dumps({}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\documentclass[conference]{IEEEtran}", code)
+        self.assertIn(r"\title{Strategic Analysis 2026", code)
+        self.assertIn(r"Dr. Alex Morgan", code)
+        self.assertIn(r"\begin{IEEEkeywords}", code)
+
+    def test_report_template_selected(self):
+        """When template='report', report class is used (article documentclass). Title, authors, keywords NOT called."""
+        self._setup_session(title="My Custom Title", authors=[{"name": "Alice", "affiliation": "Lab"}], template="report")
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\documentclass{article}", code)
+        # Title, authors and keywords are NOT called
+        self.assertNotIn(r"\title{My Custom Title}", code)
+        self.assertNotIn(r"Alice", code)
+        self.assertNotIn(r"\begin{IEEEkeywords}", code)
+        # Sections, subsections, content are present
+        self.assertIn(r"\section{Introduction Section}", code)
+        self.assertIn(r"\subsection{Overview}", code)
+        self.assertIn("Plain body text with no heading.", code)
+
+    def test_report_template_does_not_require_title_or_authors(self):
+        """In Report template, title and authors are not required and empty values pass validation."""
+        self._setup_session(title="", authors=[], template="report")
+        # For IEEE: fails because title is required
+        res_ieee = self.client.post(reverse('generate_code'), json.dumps({"template": "ieee"}), content_type="application/json")
+        self.assertEqual(res_ieee.status_code, 400)
+        self.assertIn("Document title is required and cannot be empty.", res_ieee.json()["errors"])
+
+        # For Report: passes even without title and authors
+        res_report = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_report.status_code, 200)
+        code = res_report.json()["code"]
+        self.assertIn(r"\documentclass{article}", code)
+        self.assertEqual(res_report.json()["filename"], "report.tex")
+
+    def test_report_template_requires_at_least_one_section(self):
+        """In Report template, at least one section is still required."""
+        self._setup_session(title="", authors=[], template="report")
+        session = self.client.session
+        session["sections"] = []
+        session.save()
+
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 400)
+        self.assertIn("Document must contain at least one section.", res.json()["errors"])
+
+    def test_abstract_border_options(self):
+        """Test border options None, Single, Double."""
+        # 1. API: saving border via /abstract-keywords/
+        res_save = self.client.post(
+            reverse('abstract_keywords'),
+            json.dumps({"abstract": "Sample abstract", "keywords": "kw", "border": "single"}),
+            content_type="application/json"
+        )
+        self.assertEqual(res_save.status_code, 200)
+        self.assertEqual(res_save.json()["border"], "single")
+
+        # GET /abstract-keywords/
+        res_get = self.client.get(reverse('abstract_keywords'))
+        self.assertEqual(res_get.json()["border"], "single")
+
+        # 2. Border None: neither border=True nor border_two=True
+        self._setup_session(template="report", border="none")
+        res_none = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_none.status_code, 200)
+        code_none = res_none.json()["code"]
+        self.assertNotIn(r"\draw[line width=", code_none)
+
+        # 3. Border Single: add_abstract(..., border=True)
+        self._setup_session(template="report", border="single")
+        res_single = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_single.status_code, 200)
+        code_single = res_single.json()["code"]
+        self.assertIn(r"\begin{tikzpicture}[remember picture, overlay]", code_single)
+        self.assertTrue(r"\draw[line width=1.5, black]" in code_single or r"\draw[line width=1.5pt, black]" in code_single)
+
+        # 4. Border Double: add_abstract(..., border_two=True)
+        self._setup_session(template="report", border="double")
+        res_double = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_double.status_code, 200)
+        code_double = res_double.json()["code"]
+        self.assertIn(r"\begin{tikzpicture}[remember picture, overlay]", code_double)
+        self.assertIn(r"(2cm,-2cm)", code_double)
+        self.assertIn(r"(2.1cm,-2.1cm)", code_double)
+
+    def test_header_footer_disabled(self):
+        """When checkbox is off (enabled=False), neither add_head nor add_foot is called."""
+        hf_disabled = {
+            "enabled": False,
+            "headers": {"L": "Ignored Left", "C": "", "R": ""},
+            "footers": {"L": "", "C": "Ignored Footer", "R": ""},
+        }
+        self._setup_session(template="report", header_footer=hf_disabled)
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertNotIn("Ignored Left", code)
+        self.assertNotIn("Ignored Footer", code)
+        self.assertNotIn(r"\fancyhead[L]", code)
+
+    def test_header_footer_enabled_with_boxes(self):
+        """When enabled=True, calls add_head and add_foot with side L, C, R and skips empty boxes."""
+        hf_enabled = {
+            "enabled": True,
+            "headers": {"L": "Project Report", "C": "", "R": "2026"},
+            "footers": {"L": "", "C": "Page Number Info", "R": ""},
+        }
+        self._setup_session(template="report", header_footer=hf_enabled)
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\fancyhead[L]{Project Report}", code)
+        self.assertIn(r"\fancyhead[R]{2026}", code)
+        self.assertNotIn(r"\fancyhead[C]", code)
+        self.assertIn(r"\fancyfoot[C]{Page Number Info}", code)
+        self.assertNotIn(r"\fancyfoot[L]", code)
+        self.assertNotIn(r"\fancyfoot[R]", code)
+
+    def test_header_footer_max_two_limit_enforced_in_backend(self):
+        """Header and footer can each be called at most 2 times. 3 filled boxes are rejected."""
+        # 3 header boxes filled
+        hf_3_headers = {
+            "enabled": True,
+            "headers": {"L": "Left Text", "C": "Center Text", "R": "Right Text"},
+            "footers": {"L": "", "C": "", "R": ""},
+        }
+        self._setup_session(template="report", header_footer=hf_3_headers)
+        res_h = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_h.status_code, 400)
+        self.assertIn("At most 2 header fields can be filled (Left, Center, Right).", res_h.json()["errors"])
+
+        # 3 footer boxes filled
+        hf_3_footers = {
+            "enabled": True,
+            "headers": {"L": "", "C": "", "R": ""},
+            "footers": {"L": "Left Foot", "C": "Center Foot", "R": "Right Foot"},
+        }
+        self._setup_session(template="report", header_footer=hf_3_footers)
+        res_f = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_f.status_code, 400)
+        self.assertIn("At most 2 footer fields can be filled (Left, Center, Right).", res_f.json()["errors"])
+
+    def test_header_footer_endpoint(self):
+        """Test GET and POST /header-footer/ endpoint."""
+        # Valid POST
+        payload = {
+            "enabled": True,
+            "headers": {"L": "Header L", "R": "Header R"},
+            "footers": {"C": "Footer C"},
+        }
+        res_post = self.client.post(reverse('header_footer'), json.dumps(payload), content_type="application/json")
+        self.assertEqual(res_post.status_code, 200)
+        self.assertTrue(res_post.json()["header_footer"]["enabled"])
+        self.assertEqual(res_post.json()["header_footer"]["headers"]["L"], "Header L")
+
+        # GET
+        res_get = self.client.get(reverse('header_footer'))
+        self.assertEqual(res_get.status_code, 200)
+        self.assertEqual(res_get.json()["header_footer"]["headers"]["R"], "Header R")
+
+        # Invalid POST (3 headers)
+        invalid_payload = {
+            "enabled": True,
+            "headers": {"L": "A", "C": "B", "R": "C"},
+            "footers": {},
+        }
+        res_inv = self.client.post(reverse('header_footer'), json.dumps(invalid_payload), content_type="application/json")
+        self.assertEqual(res_inv.status_code, 400)
+
+    def test_report_citations_converted(self):
+        r"""Citations [r1] and [r2] are properly converted to \cite{ref1} and \cite{ref2} in Report template."""
+        self._setup_session(template="report")
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\cite{ref1}", code)
+        self.assertIn(r"\cite{ref2}", code)
+        self.assertNotIn("[r1]", code)
+        self.assertNotIn("[r2]", code)
+
+    @patch("report.views.compile_pdf")
+    def test_generate_pdf_with_report_template(self, mock_compile):
+        """Generating PDF with template='report' compiles successfully without requiring title."""
+        mock_compile.return_value = b"%PDF-1.4 simulated pdf"
+        self._setup_session(title="", authors=[], template="report")
+
+        res = self.client.post(reverse('generate'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        mock_compile.assert_called_once()
+        self.assertEqual(res["Content-Type"], "application/pdf")
+        self.assertEqual(res["Content-Disposition"], 'attachment; filename="report.pdf"')
+
+    def test_page_border_report_template_single_border(self):
+        """When page_border is enabled on Report template, add_page_border is called and no fancyhead/fancyfoot appear."""
+        pb_data = {
+            "enabled": True,
+            "border_num": 1,
+            "color": "black",
+            "width": "1.5",
+        }
+        self._setup_session(template="report")
+        session = self.client.session
+        session["page_border"] = pb_data
+        session["header_footer"] = {"enabled": False, "headers": {}, "footers": {}}
+        session.save()
+
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\begin{tikzpicture}[remember picture, overlay]", code)
+        self.assertTrue(r"\draw[line width=1.5, black]" in code or r"\draw[line width=1.5pt, black]" in code)
+        self.assertNotIn(r"\fancyhead", code)
+        self.assertNotIn(r"\fancyfoot", code)
+
+    def test_page_border_report_template_double_border_custom_params(self):
+        """Test page_border with border_num=2 (double), custom color and width."""
+        pb_data = {
+            "enabled": True,
+            "border_num": 2,
+            "color": "blue",
+            "width": "2.0",
+        }
+        self._setup_session(template="report")
+        session = self.client.session
+        session["page_border"] = pb_data
+        session["header_footer"] = {"enabled": False, "headers": {}, "footers": {}}
+        session.save()
+
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\begin{tikzpicture}[remember picture, overlay]", code)
+        self.assertIn("blue", code)
+        self.assertIn(r"(2cm,-2cm)", code)
+        self.assertIn(r"(2.1cm,-2.1cm)", code)
+        self.assertNotIn(r"\fancyhead", code)
+        self.assertNotIn(r"\fancyfoot", code)
+
+    def test_header_footer_and_page_border_mutually_exclusive_backend(self):
+        """Backend rejects when both header_footer and page_border are enabled."""
+        self._setup_session(template="report")
+        session = self.client.session
+        session["header_footer"] = {
+            "enabled": True,
+            "headers": {"L": "Top Left"},
+            "footers": {},
+        }
+        session["page_border"] = {
+            "enabled": True,
+            "border_num": 1,
+            "color": "black",
+            "width": "1.5",
+        }
+        session.save()
+
+        # 1. generate_code returns 400
+        res_code = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_code.status_code, 400)
+        self.assertIn("Header/footer and page border options are mutually exclusive. Please enable only one.", res_code.json()["errors"])
+
+        # 2. generate returns 400
+        res_gen = self.client.post(reverse('generate'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_gen.status_code, 400)
+        self.assertIn("Header/footer and page border options are mutually exclusive. Please enable only one.", res_gen.json()["errors"])
+
+        # 3. POST /sections/ with both enabled returns 400
+        payload = {
+            "sections": [
+                {"title": "Section 1", "context": "Body text", "elements": []}
+            ],
+            "header_footer": {"enabled": True, "headers": {"L": "Test"}, "footers": {}},
+            "page_border": {"enabled": True, "border_num": 1, "color": "black", "width": "1.5"},
+        }
+        res_sec = self.client.post(reverse('sections'), json.dumps(payload), content_type="application/json")
+        self.assertEqual(res_sec.status_code, 400)
+        self.assertIn("mutually exclusive", res_sec.json()["error"])
+
+    def test_page_border_ignored_for_ieee(self):
+        """When IEEE template is selected, page_border option is ignored."""
+        self._setup_session(template="ieee")
+        session = self.client.session
+        session["page_border"] = {
+            "enabled": True,
+            "border_num": 1,
+            "color": "black",
+            "width": "1.5",
+        }
+        session["header_footer"] = {"enabled": False, "headers": {}, "footers": {}}
+        session.save()
+
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "ieee"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\documentclass[conference]{IEEEtran}", code)
+        self.assertNotIn(r"\begin{tikzpicture}[remember picture, overlay]", code)
+
+    def test_sections_endpoint_page_border_get_post(self):
+        """GET and POST /sections/ saves and returns page_border in session."""
+        payload = {
+            "sections": [
+                {"title": "Overview", "context": "Details here", "elements": []}
+            ],
+            "page_border": {
+                "enabled": True,
+                "border_num": 2,
+                "color": "red",
+                "width": "2.5",
+            },
+        }
+        res_post = self.client.post(reverse('sections'), json.dumps(payload), content_type="application/json")
+        self.assertEqual(res_post.status_code, 200)
+
+        res_get = self.client.get(reverse('sections'))
+        self.assertEqual(res_get.status_code, 200)
+        pb = res_get.json()["page_border"]
+        self.assertTrue(pb["enabled"])
+        self.assertEqual(pb["border_num"], 2)
+        self.assertEqual(pb["color"], "red")
+        self.assertEqual(pb["width"], "2.5")
+
+    def test_frontend_has_page_border_and_update_abstract_badge(self):
+        """Verify frontend/index.html includes page border controls and navigation fix."""
+        res = self.client.get(reverse('index'))
+        self.assertEqual(res.status_code, 200)
+        html = res.content.decode('utf-8')
+
+        # Check page border elements
+        self.assertIn('id="chkPageBorder"', html)
+        self.assertIn('id="pageBorderContainer"', html)
+        self.assertIn('id="pageBorderStyle"', html)
+        self.assertIn('id="pageBorderColor"', html)
+        self.assertIn('id="pageBorderWidth"', html)
+        self.assertIn('Report template only', html)
+
+        # Check navigation fix
+        self.assertIn('function updateAbstractDashboardBadge', html)
+        self.assertIn('id="btnContinueToContext"', html)
+        self.assertIn('data-nav="context"', html)
+
 
 
 

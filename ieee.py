@@ -10,13 +10,11 @@ class ieee:
       \usepackage[T1]{fontenc}
       \usepackage{cite}
       \usepackage{textcomp}
-
-      % Math and algorithms
+      \usepackage{cuted}
+      \usepackage{capt-of}
       \usepackage{amsmath,amssymb,amsfonts}
       \usepackage{algorithmic}
       \usepackage{algorithm}
-
-      % Figures and tables
       \usepackage{graphicx}
       \usepackage{xcolor}
       \usepackage{subcaption}
@@ -24,15 +22,11 @@ class ieee:
       \usepackage{array}
       \usepackage{multirow}
       \usepackage{float}
-
-      % Code, units, diagrams
       \usepackage{listings}
       \usepackage{siunitx}
       \usepackage{tikz}
       \usepackage{pgfplots}
       \pgfplotsset{compat=newest}
-
-      % Links (keep last)
       \usepackage{url}
       \usepackage[colorlinks=true, linkcolor=black, citecolor=black, urlcolor=blue]{hyperref}
       %<<title>>
@@ -54,6 +48,32 @@ class ieee:
     self.count_e = 0
     self.images = {}
     self.n = 0
+  def add_table_full(self,columns:int,head:list,data : list,caption=None,label=None):
+    self.table = r"""
+    \begin{strip}
+    %<<caption>>
+    %<<label>>
+    \centering
+    \begin{tabular}{<<columns>>}
+    \hline
+    %<<head>>
+    %<<row>>
+    \end{tabular}
+    \end{strip}
+    %<<insert>>
+    """
+    self.caption = r"\captionof{table}{<<caption>>}"
+    self.label = r"\label{tab:<<label>>}"
+    col,row = self.add_rows(head,data)
+    sam = self.table.replace('%<<caption>>',self.caption.replace('<<caption>>',caption))
+    sam = sam.replace('%<<label>>',self.label.replace('<<label>>',label))
+    c = '|c'*columns+'|'
+    sam = sam.replace('<<columns>>',c)
+    col = '&'.join(col)
+    sam = sam.replace('%<<head>>',(col+r'\\ \hline'))
+    for i in range(len(data)):
+      sam = sam.replace('%<<row>>',(row[i]+r'\\ \hline  %<<row>>'))
+    self.template = self.template.replace('%<<insert>>',sam)
 
   def add_title(self,title:str):
     self.title = r"""\title{<<title>>}
