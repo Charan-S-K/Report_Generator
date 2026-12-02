@@ -1,7 +1,35 @@
-.venv
-*__pycache__
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Environment variables
 .env
-out.pdf
+.env.*
+
+# Database
 db.sqlite3
-*__pycache__
-pyvenv.cfg
+db.sqlite3-journal
+
+# Static files
+staticfiles/
+
+# Generated PDFs
+out.pdf
+
+# Runtime uploaded images
+media/report_images/*
+!media/report_images/.gitkeep
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
