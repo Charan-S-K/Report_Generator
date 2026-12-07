@@ -2024,17 +2024,21 @@
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 4px 10px;
+      padding: 5px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 500;
-      background: rgba(166, 138, 86, 0.12);
-      color: var(--gold-accent);
-      border: 1px solid rgba(166, 138, 86, 0.25);
+      line-height: 1.35;
+      background: rgba(166, 138, 86, 0.14);
+      color: #7c6234;
+      border: 1px solid rgba(166, 138, 86, 0.28);
+      max-width: 100%;
+      overflow-wrap: anywhere;
     }
 
     body.dark-theme .keyword-pill-tag {
       background: rgba(166, 138, 86, 0.2);
+      color: #e2c88d;
       border-color: rgba(166, 138, 86, 0.35);
     }
 
@@ -2437,7 +2441,7 @@
             <div class="form-group" style="width: 100%; margin-bottom: 24px;">
               <label for="reportKeywords" style="font-weight: 600; font-size: 13px; margin-bottom: 6px; display: block;">Keywords</label>
               <input type="text" id="reportKeywords" class="text-input" placeholder="Type keywords separated by commas (e.g. Market Research, AI Analysis, Q4 Strategy)">
-              <div class="keywords-tags-container" id="keywordsTagList" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px;"></div>
+              <div class="keywords-tags-container" id="keywordsTagList" style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px;"></div>
             </div>
 
             <!-- Navigation Buttons: Back to References & Continue to Context -->
@@ -4182,6 +4186,30 @@
       } else {
         abstractStatusBadge.style.display = 'none';
       }
+    }
+
+    function updateAbstractWordCount() {
+      if (!abstractWordCount) return;
+      const text = (reportAbstract ? reportAbstract.value : reportStructure.abstract || '').trim();
+      const count = text ? text.split(/\s+/).filter(Boolean).length : 0;
+      abstractWordCount.textContent = `${count} word${count === 1 ? '' : 's'}`;
+    }
+
+    function renderKeywordTags() {
+      if (!keywordsTagList) return;
+      const raw = reportKeywords ? reportKeywords.value : (reportStructure.keywords || '');
+      const keywords = String(raw)
+        .split(',')
+        .map(k => k.trim())
+        .filter(Boolean);
+
+      keywordsTagList.innerHTML = '';
+      keywords.forEach(kw => {
+        const chip = document.createElement('span');
+        chip.className = 'keyword-pill-tag';
+        chip.textContent = kw;
+        keywordsTagList.appendChild(chip);
+      });
     }
 
     function syncAbstractInputs() {
