@@ -11,7 +11,7 @@ from django.views.decorators.http import require_GET, require_POST, require_http
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.core.exceptions import ValidationError, PermissionDenied
 from report.models import UploadedImage, get_image_for_session
-from report.builder import build_report, validate_equation
+from report.builder import build_report, validate_equation, has_only_thepage
 from report.dynamicdocs import (
     compile_pdf,
     DynamicDocsCompileError,
@@ -32,7 +32,7 @@ def index(request):
     url_name = getattr(request.resolver_match, 'url_name', 'reference')
     if url_name in ('index', 'reference'):
         initial_view = 'reference'
-    elif url_name in ('abstract', 'context', 'generate'):
+    elif url_name in ('abstract', 'context', 'generate', 'about'):
         initial_view = url_name
     else:
         path = request.path.lower()
@@ -40,6 +40,8 @@ def index(request):
             initial_view = 'abstract'
         elif 'context' in path:
             initial_view = 'context'
+        elif 'about' in path:
+            initial_view = 'about'
         elif 'generate' in path:
             initial_view = 'generate'
         else:
@@ -409,10 +411,10 @@ def sections_view(request):
                 "width": width,
             }
 
-    # Check mutual exclusivity
+    # Check mutual exclusivity (allow Border + \thepage-only footer/header input)
     cur_hf = request.session.get("header_footer", {})
     cur_pb = request.session.get("page_border", {})
-    if cur_hf.get("enabled") and cur_pb.get("enabled"):
+    if cur_hf.get("enabled") and cur_pb.get("enabled") and not has_only_thepage(cur_hf):
         return JsonResponse({
             "error": "Header/footer and page border options are mutually exclusive. Please enable only one."
         }, status=400)
@@ -748,7 +750,7 @@ def validate_report_data(session_data, session_key, template: str = "ieee"):
     hf_enabled = bool(isinstance(header_footer, dict) and header_footer.get("enabled"))
     pb_enabled = bool(isinstance(page_border, dict) and page_border.get("enabled"))
 
-    if hf_enabled and pb_enabled:
+    if hf_enabled and pb_enabled and not has_only_thepage(header_footer):
         errors.append("Header/footer and page border options are mutually exclusive. Please enable only one.")
 
     if hf_enabled:

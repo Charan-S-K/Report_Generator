@@ -2880,7 +2880,7 @@ class TemplateSelectorAndFeaturesTests(TestCase):
         self.assertEqual(res["Content-Disposition"], 'attachment; filename="report.pdf"')
 
     def test_page_border_report_template_single_border(self):
-        """When page_border is enabled on Report template, add_page_border is called and no fancyhead/fancyfoot appear."""
+        """When page_border is enabled without \\thepage input, no fancyhead, no fancyfoot, and no automatic page number appear."""
         pb_data = {
             "enabled": True,
             "border_num": 1,
@@ -2900,9 +2900,13 @@ class TemplateSelectorAndFeaturesTests(TestCase):
         self.assertTrue(r"\draw[line width=1.5, black]" in code or r"\draw[line width=1.5pt, black]" in code)
         self.assertNotIn(r"\fancyhead", code)
         self.assertNotIn(r"\fancyfoot", code)
+        self.assertNotIn(r"\thepage", code)
+        self.assertIn(r"\fancyhf{}", code)
+        self.assertIn(r"\renewcommand{\headrulewidth}{0pt}", code)
+        self.assertIn(r"\pagestyle{fancy}", code)
 
     def test_page_border_report_template_double_border_custom_params(self):
-        """Test page_border with border_num=2 (double), custom color and width."""
+        """Test page_border with border_num=2 (double), custom color, width, and no automatic page number."""
         pb_data = {
             "enabled": True,
             "border_num": 2,
@@ -2924,6 +2928,10 @@ class TemplateSelectorAndFeaturesTests(TestCase):
         self.assertIn(r"(2.1cm,-2.1cm)", code)
         self.assertNotIn(r"\fancyhead", code)
         self.assertNotIn(r"\fancyfoot", code)
+        self.assertNotIn(r"\thepage", code)
+        self.assertIn(r"\fancyhf{}", code)
+        self.assertIn(r"\renewcommand{\headrulewidth}{0pt}", code)
+        self.assertIn(r"\pagestyle{fancy}", code)
 
     def test_header_footer_and_page_border_mutually_exclusive_backend(self):
         """Backend rejects when both header_footer and page_border are enabled."""
@@ -3021,10 +3029,233 @@ class TemplateSelectorAndFeaturesTests(TestCase):
         self.assertIn('id="pageBorderWidth"', html)
         self.assertIn('Report template only', html)
 
-        # Check navigation fix
+        # Check navigation fix and guidance text
         self.assertIn('function updateAbstractDashboardBadge', html)
         self.assertIn('id="btnContinueToContext"', html)
         self.assertIn('data-nav="context"', html)
+        self.assertIn(
+            r"To add page numbering, type \thepage in any one of the Header or Footer position boxes (Left, Center, or Right). The page number will appear in the corresponding position.",
+            html,
+        )
+
+    def test_report_all_boxes_empty_has_no_page_number(self):
+        """When all header/footer boxes are empty (disabled or enabled), no automatic page number is inserted."""
+        self._setup_session(template="report")
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\fancyhf{}", code)
+        self.assertNotIn(r"\thepage", code)
+        self.assertNotIn(r"\fancyfoot", code)
+        self.assertNotIn(r"\fancyhead", code)
+
+        # Enabled with empty strings also yields no page number
+        self._setup_session(
+            template="report",
+            header_footer={"enabled": True, "headers": {"L": "", "C": "", "R": ""}, "footers": {"L": "", "C": "", "R": ""}},
+        )
+        res_empty = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_empty.status_code, 200)
+        code_empty = res_empty.json()["code"]
+        self.assertNotIn(r"\thepage", code_empty)
+        self.assertNotIn(r"\fancyfoot", code_empty)
+        self.assertNotIn(r"\fancyhead", code_empty)
+
+    def test_user_controlled_thepage_in_all_header_and_footer_positions(self):
+        """Entering \\thepage in any L/C/R header or footer box places it in that exact slot via add_head/add_foot."""
+        for side in ("L", "C", "R"):
+            # Header box
+            self._setup_session(
+                template="report",
+                header_footer={"enabled": True, "headers": {side: r"\thepage"}, "footers": {}},
+            )
+            res_h = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+            self.assertEqual(res_h.status_code, 200)
+            code_h = res_h.json()["code"]
+            self.assertIn(rf"\fancyhead[{side}]{{\thepage}}", code_h)
+            self.assertNotIn(r"\textbackslash{}thepage", code_h)
+            self.assertNotIn(r"\fancyfoot", code_h)
+
+            # Footer box
+            self._setup_session(
+                template="report",
+                header_footer={"enabled": True, "headers": {}, "footers": {side: r"\thepage"}},
+            )
+            res_f = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+            self.assertEqual(res_f.status_code, 200)
+            code_f = res_f.json()["code"]
+            self.assertIn(rf"\fancyfoot[{side}]{{\thepage}}", code_f)
+            self.assertNotIn(r"\textbackslash{}thepage", code_f)
+            self.assertNotIn(r"\fancyhead", code_f)
+
+    def test_border_selected_with_thepage_places_page_number_at_selected_position(self):
+        """When border is enabled and user passes \\thepage, it renders at the chosen box position without adding a default R number."""
+        self._setup_session(template="report")
+        session = self.client.session
+        session["page_border"] = {"enabled": True, "border_num": 1, "color": "black", "width": "1.5"}
+        session["header_footer"] = {"enabled": True, "headers": {}, "footers": {"C": r"\thepage"}}
+        session.save()
+
+        res = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res.status_code, 200)
+        code = res.json()["code"]
+        self.assertIn(r"\AddToHook{shipout/background}", code)
+        self.assertIn(r"\renewcommand{\headrulewidth}{0pt}", code)
+        self.assertIn(r"\fancyfoot[C]{\thepage}", code)
+        self.assertNotIn(r"\fancyfoot[R]{\thepage}", code)
+
+        # Also test border + header L \thepage
+        session["header_footer"] = {"enabled": True, "headers": {"L": r"\thepage"}, "footers": {}}
+        session.save()
+        res_h = self.client.post(reverse('generate_code'), json.dumps({"template": "report"}), content_type="application/json")
+        self.assertEqual(res_h.status_code, 200)
+        code_h = res_h.json()["code"]
+        self.assertIn(r"\fancyhead[L]{\thepage}", code_h)
+        self.assertNotIn(r"\fancyfoot", code_h)
+
+    def test_builder_calls_existing_add_head_and_add_foot_methods(self):
+        """Ensure build_report reuses report.add_head and report.add_foot for L/C/R and user-entered \\thepage without defaults."""
+        from report.builder import report as report_cls
+        with patch.object(report_cls, "add_head", autospec=True, wraps=report_cls.add_head) as spy_head, \
+             patch.object(report_cls, "add_foot", autospec=True, wraps=report_cls.add_foot) as spy_foot:
+            build_report({
+                "template": "report",
+                "abstract": "Abs",
+                "border": "none",
+                "header_footer": {
+                    "enabled": True,
+                    "headers": {"L": "Header L", "C": r"\thepage", "R": ""},
+                    "footers": {"L": "", "C": "Footer C", "R": "Footer R"},
+                },
+                "sections": [{"title": "Sec", "context": "Txt", "elements": []}],
+                "references": [],
+            }, generate_code=True, template="report")
+            head_calls = [(args[1], args[2]) for args, _ in spy_head.call_args_list]
+            foot_calls = [(args[1], args[2]) for args, _ in spy_foot.call_args_list]
+            self.assertEqual(head_calls, [("L", "Header L"), ("C", r"\thepage")])
+            self.assertEqual(foot_calls, [("C", "Footer C"), ("R", "Footer R")])
+
+        with patch.object(report_cls, "add_foot", autospec=True, wraps=report_cls.add_foot) as spy_foot_pb:
+            build_report({
+                "template": "report",
+                "abstract": "Abs",
+                "border": "none",
+                "page_border": {"enabled": True, "border_num": 1, "color": "black", "width": "1.5"},
+                "sections": [{"title": "Sec", "context": "Txt", "elements": []}],
+                "references": [],
+            }, generate_code=True, template="report")
+            spy_foot_pb.assert_not_called()
+
+    def test_border_calls_add_page_border_then_renew_head_width_and_not_remove(self):
+        """When border is selected, add_page_border() runs first and add_renew_head_foot_width('head', '0') runs after (never remove())."""
+        from report.builder import report as report_cls
+        call_order = []
+        orig_border = report_cls.add_page_border
+        orig_renew = report_cls.add_renew_head_foot_width
+
+        def tracked_border(self_obj, *args, **kwargs):
+            call_order.append(("add_page_border", args, kwargs))
+            return orig_border(self_obj, *args, **kwargs)
+
+        def tracked_renew(self_obj, *args, **kwargs):
+            call_order.append(("add_renew_head_foot_width", args, kwargs))
+            return orig_renew(self_obj, *args, **kwargs)
+
+        with patch.object(report_cls, "add_page_border", autospec=True, side_effect=tracked_border), \
+             patch.object(report_cls, "add_renew_head_foot_width", autospec=True, side_effect=tracked_renew), \
+             patch.object(report_cls, "remove", autospec=True) as mock_remove:
+            # 1. Border enabled -> add_page_border followed by add_renew_head_foot_width("head", "0"), remove() NOT called
+            doc = build_report({
+                "template": "report",
+                "abstract": "Abs",
+                "border": "none",
+                "page_border": {"enabled": True, "border_num": 1, "color": "black", "width": "1.5"},
+                "sections": [{"title": "Sec", "context": "Txt", "elements": []}],
+                "references": [],
+            }, generate_code=True, template="report")
+            self.assertEqual([c[0] for c in call_order], ["add_page_border", "add_renew_head_foot_width"])
+            self.assertEqual(call_order[1][1], ("head", "0"))
+            mock_remove.assert_not_called()
+            tex = doc.get_template()
+            self.assertIn(r"\renewcommand{\headrulewidth}{0pt}", tex)
+            self.assertNotIn(r"\thepage", tex)
+
+            # 2. Border not enabled (default) -> neither add_page_border, add_renew_head_foot_width, nor remove called
+            call_order.clear()
+            build_report({
+                "template": "report",
+                "abstract": "Abs",
+                "border": "none",
+                "page_border": {"enabled": False, "border_num": 1, "color": "black", "width": "1.5"},
+                "sections": [{"title": "Sec", "context": "Txt", "elements": []}],
+                "references": [],
+            }, generate_code=True, template="report")
+            self.assertEqual(call_order, [])
+            mock_remove.assert_not_called()
+
+            # 3. Header/footer enabled -> neither add_page_border, add_renew_head_foot_width, nor remove called
+            call_order.clear()
+            build_report({
+                "template": "report",
+                "abstract": "Abs",
+                "border": "none",
+                "header_footer": {"enabled": True, "headers": {"L": "Header"}, "footers": {}},
+                "sections": [{"title": "Sec", "context": "Txt", "elements": []}],
+                "references": [],
+            }, generate_code=True, template="report")
+            self.assertEqual(call_order, [])
+            mock_remove.assert_not_called()
+
+    def test_about_page_route_sidebar_and_copyright_footer(self):
+        """Verify /about/ route, About Us bottom-left sidebar link, page content, and global copyright footer."""
+        res_about = self.client.get(reverse('about'))
+        self.assertEqual(res_about.status_code, 200)
+        html = res_about.content.decode('utf-8')
+
+        # Initial view set to about for /about/ route
+        self.assertIn('data-initial-view="about"', html)
+        self.assertIn("const VIEW_SLUGS = ['reference', 'abstract', 'context', 'generate', 'about'];", html)
+
+        # Sidebar navigation item anchored at bottom below Generate PDF
+        self.assertIn('id="navAboutUs"', html)
+        self.assertIn('data-nav="about"', html)
+        self.assertIn('About Us', html)
+        self.assertIn('nav-item-about', html)
+        self.assertLess(html.index('data-nav="generate"'), html.index('data-nav="about"'))
+
+        # Application footer visible across all pages (inside mainCanvas, outside individual view panels)
+        self.assertIn('id="appFooter"', html)
+        self.assertIn('&copy; 2026 JSSATEB. Developed by Charan Tej S K', html)
+        self.assertGreater(html.index('id="appFooter"'), html.index('id="viewAbout"'))
+
+        # Required About Us content sections
+        self.assertIn('id="viewAbout"', html)
+        self.assertIn('About the Application', html)
+        self.assertIn('Key Features', html)
+        self.assertIn('Reference Management', html)
+        self.assertIn('Abstract and Keyword Preparation', html)
+        self.assertIn('Context Management', html)
+        self.assertIn('LaTeX Code Generation', html)
+        self.assertIn('PDF Document Generation', html)
+        self.assertIn('IEEE-Style Report Formatting', html)
+        self.assertIn('Customizable Headers and Footers', html)
+        self.assertIn('Page Borders and Formatting Options', html)
+        self.assertIn('Application Information', html)
+        self.assertIn('1.0.0', html)
+        self.assertIn('Version 1.0.0', html)
+        self.assertIn('Charan Tej S K', html)
+        self.assertIn('Developed by Charan Tej S K', html)
+        self.assertIn('JSS Academy of Technical Education, Bengaluru (JSSATEB)', html)
+        self.assertIn(
+            'Designed and developed with a focus on simplifying report preparation, automating document formatting, and improving the overall report-generation experience.',
+            html,
+        )
+
+        # Confirm root, reference, abstract, context routes also render the global footer
+        for route_name in ('index', 'reference', 'abstract', 'context'):
+            r = self.client.get(reverse(route_name))
+            self.assertEqual(r.status_code, 200)
+            self.assertIn('&copy; 2026 JSSATEB. Developed by Charan Tej S K', r.content.decode('utf-8'))
 
 
 

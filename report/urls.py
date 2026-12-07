@@ -10,6 +10,7 @@ urlpatterns = [
     path('reference/', views.index, name='reference'),
     path('abstract/', views.index, name='abstract'),
     path('context/', views.index, name='context'),
+    path('about/', views.index, name='about'),
     path('generate/', views.generate_view, name='generate'),
     path('api/generate/', views.generate_view, name='api_generate'),
     path('generate-code/', views.generate_code_view, name='generate_code'),

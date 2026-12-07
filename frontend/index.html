@@ -141,15 +141,28 @@
     }
 
     /* Navigation Menu */
+    .sidebar nav {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
     .nav-menu {
       display: flex;
       flex-direction: column;
       gap: 12px;
       list-style: none;
+      flex: 1;
     }
 
     .nav-item {
       position: relative;
+    }
+
+    .nav-item-about {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
     }
 
     .nav-link {
@@ -2024,6 +2037,192 @@
       background: rgba(166, 138, 86, 0.2);
       border-color: rgba(166, 138, 86, 0.35);
     }
+
+    /* Application Footer */
+    .app-footer {
+      width: 100%;
+      max-width: 760px;
+      margin-top: 16px;
+      padding: 16px 12px 4px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      border-top: 1px solid rgba(0, 0, 0, 0.06);
+      letter-spacing: 0.01em;
+      flex-shrink: 0;
+    }
+
+    body.dark-theme .app-footer {
+      border-top-color: rgba(255, 255, 255, 0.08);
+    }
+
+    /* About Us Page Styles */
+    .about-card {
+      width: 100%;
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      padding: 32px 34px;
+      box-shadow:
+        0 20px 45px -12px rgba(0, 0, 0, 0.06),
+        0 4px 16px -4px rgba(0, 0, 0, 0.04),
+        0 0 0 1px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .about-section-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--gold-accent);
+      margin-bottom: 10px;
+    }
+
+    .about-lead {
+      font-size: 14.5px;
+      line-height: 1.7;
+      color: var(--text-primary);
+    }
+
+    .about-features-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .about-feature-card {
+      background: var(--action-card-bg);
+      border: 1px solid rgba(0, 0, 0, 0.05);
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      transition: background-color 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .about-feature-card:hover {
+      background: var(--action-card-hover);
+      transform: translateY(-2px);
+      border-color: rgba(166, 138, 86, 0.35);
+    }
+
+    body.dark-theme .about-feature-card {
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .about-feature-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: rgba(166, 138, 86, 0.14);
+      color: var(--gold-accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .about-feature-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .about-feature-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .about-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      background: var(--action-card-bg);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      border: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    body.dark-theme .about-meta-grid {
+      border-color: rgba(255, 255, 255, 0.06);
+    }
+
+    .about-meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .about-meta-item.full-span {
+      grid-column: 1 / -1;
+    }
+
+    .about-meta-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .about-meta-value {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .about-developer-card {
+      background: var(--action-card-bg);
+      border-left: 3px solid var(--gold-accent);
+      border-radius: var(--radius-sm);
+      padding: 18px 20px;
+    }
+
+    .about-developer-heading {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .about-developer-desc {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-secondary);
+    }
+
+    .about-version-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 16px;
+      border-top: 1px solid rgba(0, 0, 0, 0.07);
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    body.dark-theme .about-version-strip {
+      border-top-color: rgba(255, 255, 255, 0.08);
+    }
+
+    @media (max-width: 680px) {
+      .about-card {
+        padding: 22px 18px;
+      }
+
+      .about-features-grid,
+      .about-meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body data-initial-view="{{ initial_view|default:'reference' }}">
@@ -2113,6 +2312,19 @@
                 <line x1="18" y1="17" x2="18" y2="21"/>
               </svg>
               <span class="nav-text">Generate PDF</span>
+            </a>
+          </li>
+
+          <!-- About Us Item (Anchored at Bottom-Left of Sidebar) -->
+          <li class="nav-item nav-item-about">
+            <a href="{% url 'about' %}" class="nav-link" data-nav="about" id="navAboutUs" title="About Us">
+              <!-- Information Icon -->
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="16" x2="12" y2="12"/>
+                <line x1="12" y1="8" x2="12.01" y2="8"/>
+              </svg>
+              <span class="nav-text">About Us</span>
             </a>
           </li>
         </ul>
@@ -2372,6 +2584,8 @@
                   </div>
                 </div>
               </div>
+
+              <p id="pageNumberGuidance" class="hf-page-num-hint" style="font-size: 12px; color: var(--text-secondary); margin: 10px 0 0 0; line-height: 1.45;">To add page numbering, type \thepage in any one of the Header or Footer position boxes (Left, Center, or Right). The page number will appear in the corresponding position.</p>
             </div>
 
             <!-- Dynamic Sections Container -->
@@ -2495,6 +2709,161 @@
           </section>
         </div>
       </div>
+
+      <!-- View 5: About Us View -->
+      <div class="view-panel" id="viewAbout">
+        <div class="center-wrapper" style="max-width: 760px;">
+          <h1 class="hero-heading" style="margin-bottom: 24px;">
+            <span>About Us</span>
+          </h1>
+
+          <section class="about-card" aria-label="About Report Generator">
+            <!-- A. About the Application -->
+            <div>
+              <h2 class="about-section-title">About the Application</h2>
+              <p class="about-lead">
+                Report Generator is a structured report-generation platform designed to help users prepare organized, professionally formatted reports and generate clean LaTeX source code and ready-to-download PDF documents through a guided multi-step workflow.
+              </p>
+            </div>
+
+            <!-- B. Key Features -->
+            <div>
+              <h2 class="about-section-title">Key Features</h2>
+              <div class="about-features-grid">
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1-2.5-2.5Z"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">Reference Management</div>
+                    <div class="about-feature-desc">Manage numbered bibliography entries with titles and links and cite them inline using [rI] tags.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">Abstract and Keyword Preparation</div>
+                    <div class="about-feature-desc">Draft your executive abstract, configure border styles for Report mode, and define indexing keywords.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">Context Management</div>
+                    <div class="about-feature-desc">Organize titles, authors, sections, subsections, body content, images, tables, and equations in order.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">LaTeX Code Generation</div>
+                    <div class="about-feature-desc">Preview and copy complete, ready-to-compile LaTeX source code directly from your configured sections.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">PDF Document Generation</div>
+                    <div class="about-feature-desc">Compile your structured report into a formatted PDF document ready for immediate download.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">IEEE-Style Report Formatting</div>
+                    <div class="about-feature-desc">Choose between standard IEEE conference formatting and the customizable article Report template.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="21" y2="16"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">Customizable Headers and Footers</div>
+                    <div class="about-feature-desc">Configure Left, Center, and Right header and footer positions, including user-placed \thepage numbering.</div>
+                  </div>
+                </div>
+
+                <div class="about-feature-card">
+                  <span class="about-feature-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="1"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>
+                  </span>
+                  <div>
+                    <div class="about-feature-title">Page Borders and Formatting Options</div>
+                    <div class="about-feature-desc">Apply single or double page borders with customizable color and line width for Report template output.</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- C. Application Information -->
+            <div>
+              <h2 class="about-section-title">Application Information</h2>
+              <div class="about-meta-grid">
+                <div class="about-meta-item">
+                  <span class="about-meta-label">Application</span>
+                  <span class="about-meta-value">Report Generator</span>
+                </div>
+                <div class="about-meta-item">
+                  <span class="about-meta-label">Version</span>
+                  <span class="about-meta-value">1.0.0</span>
+                </div>
+                <div class="about-meta-item">
+                  <span class="about-meta-label">Developer</span>
+                  <span class="about-meta-value">Charan Tej S K</span>
+                </div>
+                <div class="about-meta-item">
+                  <span class="about-meta-label">Copyright</span>
+                  <span class="about-meta-value">&copy; 2026 JSSATEB</span>
+                </div>
+                <div class="about-meta-item full-span">
+                  <span class="about-meta-label">Organization</span>
+                  <span class="about-meta-value">JSS Academy of Technical Education, Bengaluru (JSSATEB)</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- D. Developer Information -->
+            <div>
+              <h2 class="about-section-title">Developer Information</h2>
+              <div class="about-developer-card">
+                <div class="about-developer-heading">Developed by Charan Tej S K</div>
+                <p class="about-developer-desc">
+                  Designed and developed with a focus on simplifying report preparation, automating document formatting, and improving the overall report-generation experience.
+                </p>
+              </div>
+            </div>
+
+            <!-- E. Version Information -->
+            <div class="about-version-strip" aria-label="Version Information">
+              <span>Version 1.0.0</span>
+              <span>Copyright &copy; 2026 JSSATEB</span>
+              <span>Developed by Charan Tej S K</span>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Application Copyright Footer (Displayed across every page) -->
+      <footer class="app-footer" id="appFooter" role="contentinfo">
+        &copy; 2026 JSSATEB. Developed by Charan Tej S K
+      </footer>
 
       <!-- Floating Profile / Theme Switcher Pill in Bottom-Right -->
       <div class="floating-widget">
@@ -2628,7 +2997,8 @@
       reference: document.getElementById('viewReference'),
       abstract: document.getElementById('viewAbstract'),
       context: document.getElementById('viewContext'),
-      generate: document.getElementById('viewGenerate')
+      generate: document.getElementById('viewGenerate'),
+      about: document.getElementById('viewAbout')
     };
 
     const btnActionReference = document.getElementById('btnActionReference');
@@ -2775,7 +3145,7 @@
     }
 
     // Named route slugs for Django SPA
-    const VIEW_SLUGS = ['reference', 'abstract', 'context', 'generate'];
+    const VIEW_SLUGS = ['reference', 'abstract', 'context', 'generate', 'about'];
 
     function getRouteUrlForView(viewName) {
       // 1. If an anchor tag with Django-rendered href exists, use its href
@@ -2801,9 +3171,9 @@
         return hash;
       }
 
-      // 2. Path-based routing (/abstract/, /context/, /generate/, /reference/)
+      // 2. Path-based routing (/abstract/, /context/, /generate/, /about/, /reference/)
       const pathname = window.location.pathname.toLowerCase();
-      for (const slug of ['generate', 'context', 'abstract', 'reference']) {
+      for (const slug of ['generate', 'context', 'abstract', 'about', 'reference']) {
         if (pathname.includes(slug)) {
           return slug;
         }

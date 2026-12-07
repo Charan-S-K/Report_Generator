@@ -299,6 +299,11 @@ class report:
     sam = sam.replace('<w>', width)
     self.template = self.template.replace('%<<insert>>', sam)
 
+  def remove(self):
+    self.template = self.template.replace(r"""%<F>
+        \pagestyle{fancy}
+        %<L>""",r"""\renewcommand{\headrulewidth}{0pt}""")
+
   def __str__(self):
     return self.template
   def get_template(self):

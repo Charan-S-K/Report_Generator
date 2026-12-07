@@ -51,6 +51,56 @@ def escape_latex(text: str) -> str:
     return LATEX_ESCAPE_PATTERN.sub(lambda m: LATEX_ESCAPE_MAP[m.group(0)], str(text))
 
 
+def escape_hf_text(text: str) -> str:
+    """
+    Escape LaTeX special characters in header/footer text while preserving user-entered \\thepage.
+    """
+    if text is None:
+        return ""
+    parts = str(text).split(r"\thepage")
+    return r"\thepage".join(escape_latex(part) for part in parts)
+
+
+def _extract_hf_entries(group: dict) -> list:
+    """Return ordered list of (side, stripped_text) for L, C, R slots."""
+    if not isinstance(group, dict):
+        return []
+    entries = []
+    for side in ("L", "C", "R"):
+        val = group.get(side) if side in group else group.get(side.lower())
+        if val and str(val).strip():
+            entries.append((side, str(val).strip()))
+    return entries
+
+
+def has_only_thepage(header_footer: dict) -> bool:
+    """
+    Return True when header_footer is enabled, has at least one filled entry,
+    and every non-empty entry is the user-entered \\thepage token.
+    """
+    if not isinstance(header_footer, dict) or not header_footer.get("enabled"):
+        return False
+    filled = _extract_hf_entries(header_footer.get("headers", {})) + _extract_hf_entries(
+        header_footer.get("footers", {})
+    )
+    return bool(filled) and all(val == r"\thepage" for _, val in filled)
+
+
+def _apply_headers_and_footers(doc, header_footer: dict) -> None:
+    """Validate L/C/R header/footer limits and forward entries to doc.add_head/doc.add_foot."""
+    filled_headers = _extract_hf_entries(header_footer.get("headers", {}))
+    if len(filled_headers) > 2:
+        raise ValidationError("At most 2 header fields can be filled (Left, Center, Right).")
+    for side, text in filled_headers:
+        doc.add_head(side, escape_hf_text(text))
+
+    filled_footers = _extract_hf_entries(header_footer.get("footers", {}))
+    if len(filled_footers) > 2:
+        raise ValidationError("At most 2 footer fields can be filled (Left, Center, Right).")
+    for side, text in filled_footers:
+        doc.add_foot(side, escape_hf_text(text))
+
+
 def strip_numbering(text: str) -> str:
     """
     Strip leading default numbering from titles and captions before use:
@@ -202,13 +252,13 @@ def build_report(
         border_two = (border_opt == "double")
         doc.add_abstract(clean_abstract, border=border, border_two=border_two)
 
-        # Context tab: Header & Footer OR Page Border (Mutually Exclusive, Report template only)
+        # Context tab: Header & Footer / Page Border (Report template only)
         page_border = data.get("page_border", {})
         header_footer = data.get("header_footer", {})
         pb_enabled = bool(isinstance(page_border, dict) and page_border.get("enabled"))
         hf_enabled = bool(isinstance(header_footer, dict) and header_footer.get("enabled"))
 
-        if pb_enabled and hf_enabled:
+        if pb_enabled and hf_enabled and not has_only_thepage(header_footer):
             raise ValidationError("Header/footer and page border options are mutually exclusive. Please enable only one.")
 
         if pb_enabled:
@@ -229,29 +279,31 @@ def build_report(
                 color=color,
                 width=width
             )
-        elif hf_enabled:
-            headers = header_footer.get("headers", {})
-            footers = header_footer.get("footers", {})
-
-            filled_headers = []
-            for side in ("L", "C", "R"):
-                val = headers.get(side) if side in headers else headers.get(side.lower())
-                if val and str(val).strip():
-                    filled_headers.append((side, str(val).strip()))
-            if len(filled_headers) > 2:
-                raise ValidationError("At most 2 header fields can be filled (Left, Center, Right).")
-            for side, text in filled_headers:
-                doc.add_head(side, escape_latex(text))
-
-            filled_footers = []
-            for side in ("L", "C", "R"):
-                val = footers.get(side) if side in footers else footers.get(side.lower())
-                if val and str(val).strip():
-                    filled_footers.append((side, str(val).strip()))
-            if len(filled_footers) > 2:
-                raise ValidationError("At most 2 footer fields can be filled (Left, Center, Right).")
-            for side, text in filled_footers:
-                doc.add_foot(side, escape_latex(text))
+            doc.add_renew_head_foot_width("head", "0")
+            # Clear fancyhdr defaults and restore fancy pagestyle for body pages without
+            # injecting any automatic page number.
+            doc.template = doc.template.replace(
+                "%<<head>>",
+                r"\pagestyle{fancy}" + "\n    " + r"\fancyhf{}" + "\n    %<<head>>",
+                1,
+            )
+            doc.template = doc.template.replace(
+                r"\setcounter{page}{1}",
+                r"\pagestyle{fancy}" + "\n    " + r"\setcounter{page}{1}",
+                1,
+            )
+            if hf_enabled:
+                _apply_headers_and_footers(doc, header_footer)
+        else:
+            # Clear fancyhdr's built-in defaults (which center \thepage) without adding
+            # automatic page numbering; page numbers appear only if the user types \thepage.
+            doc.template = doc.template.replace(
+                r"\pagestyle{fancy}",
+                r"\pagestyle{fancy}" + "\n    " + r"\fancyhf{}",
+                1,
+            )
+            if hf_enabled:
+                _apply_headers_and_footers(doc, header_footer)
 
     else:
         # IEEE template: Everything works exactly as it does now.
