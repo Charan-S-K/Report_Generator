@@ -2319,6 +2319,18 @@
             </a>
           </li>
 
+          <!-- Request Letter Item -->
+          <li class="nav-item">
+            <a href="{% url 'request_letter' %}" class="nav-link" data-nav="request-letter" id="navRequestLetter">
+              <!-- Formal Letter Icon -->
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2"/>
+                <polyline points="3 7 12 13 21 7"/>
+              </svg>
+              <span class="nav-text">Request Letter</span>
+            </a>
+          </li>
+
           <!-- About Us Item (Anchored at Bottom-Left of Sidebar) -->
           <li class="nav-item nav-item-about">
             <a href="{% url 'about' %}" class="nav-link" data-nav="about" id="navAboutUs" title="About Us">
@@ -2864,6 +2876,8 @@
         </div>
       </div>
 
+      {% include 'request_letter.html' %}
+
       <!-- Application Copyright Footer (Displayed across every page) -->
       <footer class="app-footer" id="appFooter" role="contentinfo">
         &copy; 2026 JSSATEB. Developed by Charan Tej S K
@@ -3002,6 +3016,7 @@
       abstract: document.getElementById('viewAbstract'),
       context: document.getElementById('viewContext'),
       generate: document.getElementById('viewGenerate'),
+      'request-letter': document.getElementById('viewRequestLetter'),
       about: document.getElementById('viewAbout')
     };
 
@@ -3150,6 +3165,7 @@
 
     // Named route slugs for Django SPA
     const VIEW_SLUGS = ['reference', 'abstract', 'context', 'generate', 'about'];
+    VIEW_SLUGS.push('request-letter');
 
     function getRouteUrlForView(viewName) {
       // 1. If an anchor tag with Django-rendered href exists, use its href
@@ -3175,9 +3191,9 @@
         return hash;
       }
 
-      // 2. Path-based routing (/abstract/, /context/, /generate/, /about/, /reference/)
+      // 2. Path-based routing (/abstract/, /context/, /generate/, /request-letter/, /about/, /reference/)
       const pathname = window.location.pathname.toLowerCase();
-      for (const slug of ['generate', 'context', 'abstract', 'about', 'reference']) {
+      for (const slug of ['request-letter', 'generate', 'context', 'abstract', 'about', 'reference']) {
         if (pathname.includes(slug)) {
           return slug;
         }

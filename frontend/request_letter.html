@@ -1,0 +1,1265 @@
+<!-- Request Letter Generator View (Isolated Partial) -->
+<style>
+  /* Scoped Styles for Request Letter Generator */
+  #viewRequestLetter {
+    width: 100%;
+  }
+
+  .letter-page-wrapper {
+    width: 100%;
+    max-width: 860px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .letter-page-header {
+    width: 100%;
+    text-align: center;
+    margin-bottom: 4px;
+  }
+
+  .letter-page-subtitle {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin-top: 8px;
+  }
+
+  /* A4-like White Paper Sheet (remains white paper even in dark canvas mode) */
+  .letter-sheet {
+    width: 100%;
+    max-width: 794px;
+    min-height: 1020px;
+    background: #ffffff;
+    color: #1a1a1a;
+    padding: 58px 64px;
+    border-radius: 4px;
+    border: 1px solid rgba(0, 0, 0, 0.09);
+    box-shadow:
+      0 12px 36px rgba(0, 0, 0, 0.08),
+      0 2px 8px rgba(0, 0, 0, 0.04);
+    font-family: 'Times New Roman', Georgia, 'Playfair Display', serif;
+    font-size: 15.5px;
+    line-height: 1.55;
+    box-sizing: border-box;
+  }
+
+  body.dark-theme .letter-sheet {
+    box-shadow:
+      0 18px 46px rgba(0, 0, 0, 0.5),
+      0 2px 10px rgba(0, 0, 0, 0.35);
+    border-color: rgba(255, 255, 255, 0.12);
+  }
+
+  /* Shared Document Input Styling (Seamless Paper-like Controls) */
+  .letter-input,
+  .letter-textarea,
+  .letter-inline-textarea {
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    color: #111827;
+    background: transparent;
+    border: 1px solid transparent;
+    border-bottom: 1px dashed #cbd5e1;
+    border-radius: 3px;
+    padding: 2px 5px;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+    outline: none;
+    box-sizing: border-box;
+  }
+
+  .letter-input:hover,
+  .letter-textarea:hover,
+  .letter-inline-textarea:hover {
+    background: rgba(248, 250, 252, 0.85);
+    border-bottom-color: #94a3b8;
+  }
+
+  .letter-input:focus,
+  .letter-textarea:focus,
+  .letter-inline-textarea:focus {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    border-bottom: 1.5px solid #334155;
+  }
+
+  .letter-input::placeholder,
+  .letter-textarea::placeholder,
+  .letter-inline-textarea::placeholder {
+    color: #94a3b8;
+    font-style: italic;
+  }
+
+  .letter-textarea {
+    width: 100%;
+    resize: vertical;
+    display: block;
+    overflow-wrap: break-word;
+  }
+
+  .letter-inline-textarea {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    overflow: hidden;
+    min-height: 28px;
+  }
+
+  /* A. Date at Top-Right */
+  .letter-date-row {
+    display: flex;
+    justify-content: flex-end;
+    align-items: baseline;
+    margin-bottom: 22px;
+    gap: 6px;
+  }
+
+  .letter-date-label {
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    color: #111827;
+  }
+
+  .letter-date-input {
+    width: 165px;
+    max-width: 100%;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  /* B, C, D: From / To / Through Blocks */
+  .letter-address-block {
+    margin-bottom: 18px;
+    max-width: 100%;
+  }
+
+  .letter-block-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .letter-block-label {
+    font-weight: 700;
+    color: #111827;
+  }
+
+  .letter-optional-tag {
+    font-weight: 400;
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  .letter-line-hint {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    color: #64748b;
+  }
+
+  .letter-line-hint.limit-reached {
+    color: #b45309;
+    font-weight: 600;
+  }
+
+  .letter-address-textarea {
+    width: 100%;
+    max-width: 520px;
+    min-height: 92px;
+    resize: none;
+  }
+
+  .letter-through-textarea {
+    width: 100%;
+    max-width: 560px;
+    min-height: 70px;
+  }
+
+  /* E & F: Subject and Reference */
+  .letter-inline-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .letter-inline-label {
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding-top: 3px;
+    color: #111827;
+  }
+
+  /* G & I: Body Sections */
+  .letter-salutation-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 18px;
+    margin-bottom: 6px;
+  }
+
+  .letter-salutation-input {
+    width: 150px;
+    max-width: 55%;
+  }
+
+  .letter-body-group {
+    margin-bottom: 18px;
+  }
+
+  .letter-guidance {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11.5px;
+    color: #64748b;
+    margin-top: 4px;
+  }
+
+  .letter-guidance code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: #f1f5f9;
+    color: #334155;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  /* H: Event / Programme Details */
+  .letter-details-table {
+    width: 100%;
+    margin: 18px 0 20px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .letter-detail-row {
+    display: grid;
+    grid-template-columns: 155px 1fr;
+    align-items: start;
+    gap: 12px;
+  }
+
+  .letter-detail-label {
+    font-weight: 700;
+    padding-top: 3px;
+    color: #111827;
+  }
+
+  /* Yours Sincerely & Signature */
+  .letter-signature-section {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    margin-top: 26px;
+    margin-bottom: 24px;
+  }
+
+  .letter-sincerely {
+    margin-bottom: 34px;
+  }
+
+  .letter-sig-placeholder {
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .letter-sig-textarea {
+    width: 100%;
+    max-width: 380px;
+    text-align: right;
+    min-height: 70px;
+  }
+
+  /* Dynamic Lists: Annexures & Copy To */
+  .letter-dynamic-section {
+    margin-top: 18px;
+    margin-bottom: 18px;
+  }
+
+  .letter-dynamic-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .letter-add-btn {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    color: #1e293b;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .letter-add-btn:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+  }
+
+  .letter-dynamic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 22px;
+  }
+
+  .letter-dynamic-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .letter-dynamic-prefix {
+    white-space: nowrap;
+    padding-top: 3px;
+    color: #111827;
+    flex-shrink: 0;
+  }
+
+  .letter-remove-btn {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: transparent;
+    border: 1px solid transparent;
+    color: #94a3b8;
+    border-radius: 4px;
+    width: 24px;
+    height: 24px;
+    line-height: 1;
+    cursor: pointer;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .letter-remove-btn:hover {
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+    border-color: rgba(220, 38, 38, 0.2);
+  }
+
+  .letter-empty-hint {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 12px;
+    color: #94a3b8;
+    font-style: italic;
+    padding-left: 4px;
+  }
+
+  /* Read-Only Approval Section Preview at Bottom of Paper */
+  .letter-approval-preview {
+    margin-top: 30px;
+    padding-top: 18px;
+    border-top: 1.5px solid #1e293b;
+    color: #1f2937;
+    font-size: 14.5px;
+  }
+
+  .letter-approval-title-row {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 14px;
+    gap: 4px;
+  }
+
+  .letter-approval-title {
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.03em;
+  }
+
+  .letter-approval-badge {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 11px;
+    color: #64748b;
+    background: #f1f5f9;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+
+  .letter-approval-block {
+    padding: 10px 0 16px 0;
+  }
+
+  .letter-approval-block + .letter-approval-block {
+    border-top: 1px solid #334155;
+    padding-top: 16px;
+  }
+
+  .letter-approval-auth {
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .letter-approval-checks {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 10px;
+  }
+
+  .letter-approval-remarks {
+    margin-bottom: 16px;
+  }
+
+  .letter-approval-line {
+    border-bottom: 1px solid #334155;
+    height: 18px;
+    margin-top: 4px;
+  }
+
+  .letter-approval-sig-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 28px;
+  }
+
+  .letter-approval-sig-field {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+  }
+
+  .letter-approval-sig-field span {
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .letter-approval-sig-rule {
+    flex: 1;
+    border-bottom: 1px solid #334155;
+    height: 14px;
+  }
+
+  /* Outside-Paper Action Area */
+  .letter-actions-outer {
+    width: 100%;
+    max-width: 794px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .letter-actions-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  body.dark-theme #btnGenerateLetterCode {
+    border-color: rgba(255, 255, 255, 0.2);
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 760px) {
+    .letter-sheet {
+      padding: 28px 20px;
+      font-size: 14.5px;
+      min-height: auto;
+    }
+
+    .letter-detail-row {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+
+    .letter-approval-sig-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .letter-actions-bar {
+      justify-content: stretch;
+    }
+
+    .letter-actions-bar button {
+      flex: 1 1 auto;
+    }
+  }
+</style>
+
+<div class="view-panel" id="viewRequestLetter">
+  <div class="letter-page-wrapper">
+    <div class="letter-page-header">
+      <h1 class="hero-heading" style="margin-bottom: 4px;">
+        <span>Request Letter Generator</span>
+      </h1>
+      <p class="letter-page-subtitle">
+        Fill in the formal A4 request letter below, then generate LaTeX source code or compile a PDF.
+      </p>
+    </div>
+
+    <!-- A4-like Formal Request Letter Sheet -->
+    <div class="letter-sheet" id="letterSheet" aria-label="Request Letter Document">
+
+      <!-- A. Date (Top-Right) -->
+      <div class="letter-date-row">
+        <label for="letterDate" class="letter-date-label">Date:</label>
+        <input
+          type="text"
+          id="letterDate"
+          class="letter-input letter-date-input"
+          placeholder="DD/MM/YYYY"
+          autocomplete="off"
+        >
+      </div>
+
+      <!-- B. From (Top-Left, Max 4 Lines) -->
+      <div class="letter-address-block">
+        <div class="letter-block-header">
+          <label for="letterFrom" class="letter-block-label">From:</label>
+          <span class="letter-line-hint" id="letterFromHint">0 / 4 lines max</span>
+        </div>
+        <textarea
+          id="letterFrom"
+          class="letter-textarea letter-address-textarea"
+          rows="4"
+          placeholder="Name&#10;Designation&#10;Department&#10;Institution, City"
+        ></textarea>
+      </div>
+
+      <!-- C. To (Below From, Max 4 Lines) -->
+      <div class="letter-address-block">
+        <div class="letter-block-header">
+          <label for="letterTo" class="letter-block-label">To:</label>
+          <span class="letter-line-hint" id="letterToHint">0 / 4 lines max</span>
+        </div>
+        <textarea
+          id="letterTo"
+          class="letter-textarea letter-address-textarea"
+          rows="4"
+          placeholder="Recipient Title&#10;Department / Office&#10;Institution&#10;City"
+        ></textarea>
+      </div>
+
+      <!-- D. Through (Optional) -->
+      <div class="letter-address-block">
+        <div class="letter-block-header">
+          <label for="letterThrough" class="letter-block-label">
+            Through: <span class="letter-optional-tag">(Optional)</span>
+          </label>
+        </div>
+        <textarea
+          id="letterThrough"
+          class="letter-textarea letter-through-textarea"
+          rows="3"
+          placeholder="Leave blank to omit Through section"
+        ></textarea>
+      </div>
+
+      <!-- E. Subject -->
+      <div class="letter-inline-row" style="margin-top: 18px;">
+        <label for="letterSubject" class="letter-inline-label">Subject:</label>
+        <textarea
+          id="letterSubject"
+          class="letter-inline-textarea"
+          rows="1"
+          placeholder="Request for permission to..."
+        ></textarea>
+      </div>
+
+      <!-- F. Reference -->
+      <div class="letter-inline-row">
+        <label for="letterReference" class="letter-inline-label">Reference:</label>
+        <textarea
+          id="letterReference"
+          class="letter-inline-textarea"
+          rows="1"
+          placeholder="Reference number or prior communication (optional)"
+        ></textarea>
+      </div>
+
+      <!-- G. First Body Section -->
+      <div class="letter-salutation-row">
+        <span>Respected</span>
+        <input
+          type="text"
+          id="letterSalutation"
+          class="letter-input letter-salutation-input"
+          value="Sir/Madam"
+          aria-label="Salutation recipient"
+        >
+        <span>,</span>
+      </div>
+
+      <div class="letter-body-group">
+        <textarea
+          id="letterBody1"
+          class="letter-textarea"
+          rows="5"
+          placeholder="Write the opening request paragraph here..."
+        ></textarea>
+        <div class="letter-guidance">
+          To start a new line in the letter, type <code>\n</code> wherever you want the next line to begin.
+        </div>
+      </div>
+
+      <!-- H. Event / Programme Details -->
+      <div class="letter-details-table" aria-label="Event or Programme Details">
+        <div class="letter-detail-row">
+          <label for="letterProposedDate" class="letter-detail-label">Proposed Date</label>
+          <textarea id="letterProposedDate" class="letter-inline-textarea" rows="1" placeholder="e.g., 20/12/2026"></textarea>
+        </div>
+        <div class="letter-detail-row">
+          <label for="letterTime" class="letter-detail-label">Time</label>
+          <textarea id="letterTime" class="letter-inline-textarea" rows="1" placeholder="e.g., 10:00 AM to 04:00 PM"></textarea>
+        </div>
+        <div class="letter-detail-row">
+          <label for="letterVenue" class="letter-detail-label">Venue</label>
+          <textarea id="letterVenue" class="letter-inline-textarea" rows="1" placeholder="e.g., Seminar Hall, Main Academic Block"></textarea>
+        </div>
+        <div class="letter-detail-row">
+          <label for="letterDuration" class="letter-detail-label">Duration</label>
+          <textarea id="letterDuration" class="letter-inline-textarea" rows="1" placeholder="e.g., One Day"></textarea>
+        </div>
+        <div class="letter-detail-row">
+          <label for="letterParticipants" class="letter-detail-label">Participants</label>
+          <textarea id="letterParticipants" class="letter-inline-textarea" rows="1" placeholder="e.g., Approximately 100 Students"></textarea>
+        </div>
+        <div class="letter-detail-row">
+          <label for="letterOrganizedBy" class="letter-detail-label">Organized By</label>
+          <textarea id="letterOrganizedBy" class="letter-inline-textarea" rows="1" placeholder="e.g., Department of ISE"></textarea>
+        </div>
+      </div>
+
+      <!-- I. Second Body Section -->
+      <div class="letter-body-group">
+        <textarea
+          id="letterBody2"
+          class="letter-textarea"
+          rows="5"
+          placeholder="Additional details, arrangements, resource requirements, and closing request..."
+        ></textarea>
+        <div class="letter-guidance">
+          To start a new line, type <code>\n</code> at the required position.
+        </div>
+      </div>
+
+      <!-- 7. Yours Sincerely & Signature -->
+      <div class="letter-signature-section">
+        <div class="letter-sincerely">Yours sincerely,</div>
+        <div class="letter-sig-placeholder">[Signature]</div>
+        <textarea
+          id="letterSignature"
+          class="letter-textarea letter-sig-textarea"
+          rows="3"
+          placeholder="Your Name&#10;Designation&#10;Department"
+          aria-label="Sender signature details"
+        ></textarea>
+      </div>
+
+      <!-- 8. Annexures (Dynamic Addition) -->
+      <div class="letter-dynamic-section">
+        <div class="letter-dynamic-header">
+          <span class="letter-block-label">Annexures: <span class="letter-optional-tag">(Optional)</span></span>
+          <button type="button" class="letter-add-btn" id="btnAddAnnexure">+ Add Annexure</button>
+        </div>
+        <div class="letter-dynamic-list" id="letterAnnexuresList"></div>
+      </div>
+
+      <!-- 9. Copy To (Dynamic Addition) -->
+      <div class="letter-dynamic-section">
+        <div class="letter-dynamic-header">
+          <span class="letter-block-label">Copy to: <span class="letter-optional-tag">(Optional)</span></span>
+          <button type="button" class="letter-add-btn" id="btnAddCopyTo">+ Add Copy To</button>
+        </div>
+        <div class="letter-dynamic-list" id="letterCopyToList"></div>
+      </div>
+
+      <!-- 10. Approval Section (Mandatory, auto-generated via letter.add_approve()) -->
+      <div class="letter-approval-preview" aria-label="Approval Section Preview">
+        <div class="letter-approval-title-row">
+          <div class="letter-approval-title">APPROVAL SECTION</div>
+          <span class="letter-approval-badge">Automatically appended at the end via letter.py add_approve()</span>
+        </div>
+
+        <div class="letter-approval-block">
+          <div class="letter-approval-auth">1. Approving Authority: Principal</div>
+          <div class="letter-approval-checks">
+            <div>&#9744; Approved</div>
+            <div>&#9744; Not Approved</div>
+            <div>&#9744; Approved with Conditions</div>
+          </div>
+          <div class="letter-approval-remarks">
+            <strong>Remarks:</strong>
+            <div class="letter-approval-line"></div>
+            <div class="letter-approval-line"></div>
+          </div>
+          <div class="letter-approval-sig-grid">
+            <div class="letter-approval-sig-field"><span>Signature:</span><div class="letter-approval-sig-rule"></div></div>
+            <div class="letter-approval-sig-field"><span>Designation:</span><div class="letter-approval-sig-rule"></div></div>
+            <div class="letter-approval-sig-field"><span>Name:</span><div class="letter-approval-sig-rule"></div></div>
+            <div class="letter-approval-sig-field"><span>Date:</span><div class="letter-approval-sig-rule"></div></div>
+          </div>
+        </div>
+
+        <div class="letter-approval-block">
+          <div class="letter-approval-auth">2. Approving Authority: Dean Student Welfare</div>
+          <div class="letter-approval-checks">
+            <div>&#9744; Approved</div>
+            <div>&#9744; Not Approved</div>
+            <div>&#9744; Approved with Conditions</div>
+          </div>
+          <div class="letter-approval-remarks">
+            <strong>Remarks:</strong>
+            <div class="letter-approval-line"></div>
+            <div class="letter-approval-line"></div>
+          </div>
+          <div class="letter-approval-sig-grid">
+            <div class="letter-approval-sig-field"><span>Signature:</span><div class="letter-approval-sig-rule"></div></div>
+            <div class="letter-approval-sig-field"><span>Designation:</span><div class="letter-approval-sig-rule"></div></div>
+            <div class="letter-approval-sig-field"><span>Name:</span><div class="letter-approval-sig-rule"></div></div>
+            <div class="letter-approval-sig-field"><span>Date:</span><div class="letter-approval-sig-rule"></div></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <!-- End of Paper Sheet -->
+
+    <!-- Action Buttons Outside the Paper -->
+    <div class="letter-actions-outer">
+      <div id="letterErrorContainer" style="display: none; text-align: left;"></div>
+
+      <div class="letter-actions-bar">
+        <button type="button" class="btn-secondary" id="btnGenerateLetterCode" style="padding: 12px 22px; font-size: 14px; display: inline-flex; align-items: center; gap: 7px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+          <span>Generate Code</span>
+        </button>
+        <button type="button" class="btn-primary" id="btnGenerateLetterPdf" style="padding: 12px 26px; font-size: 14.5px;">
+          Generate PDF
+        </button>
+      </div>
+
+      <!-- Reusable Code Viewer Component -->
+      <div id="letterCodeBlockContainer" class="ai-code-block-container" style="display: none; margin-top: 8px;">
+        <div class="ai-code-block">
+          <div class="ai-code-header">
+            <div class="ai-code-header-left">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="16 18 22 12 16 6"/>
+                <polyline points="8 6 2 12 8 18"/>
+              </svg>
+              <span class="ai-code-lang">LaTeX</span>
+              <span class="ai-code-meta" id="letterCodeMeta">request_letter.tex</span>
+            </div>
+            <button type="button" class="ai-copy-btn" id="btnCopyLetterCode" title="Copy code to clipboard">
+              <svg class="copy-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+              </svg>
+              <span class="copy-btn-text">Copy code</span>
+            </button>
+          </div>
+          <div class="ai-code-body">
+            <pre><code id="letterGeneratedCodeDisplay"></code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const MAX_ADDRESS_LINES = 4;
+
+    const letterDate = document.getElementById('letterDate');
+    const letterFrom = document.getElementById('letterFrom');
+    const letterFromHint = document.getElementById('letterFromHint');
+    const letterTo = document.getElementById('letterTo');
+    const letterToHint = document.getElementById('letterToHint');
+    const letterThrough = document.getElementById('letterThrough');
+    const letterSubject = document.getElementById('letterSubject');
+    const letterReference = document.getElementById('letterReference');
+    const letterSalutation = document.getElementById('letterSalutation');
+    const letterBody1 = document.getElementById('letterBody1');
+    const letterProposedDate = document.getElementById('letterProposedDate');
+    const letterTime = document.getElementById('letterTime');
+    const letterVenue = document.getElementById('letterVenue');
+    const letterDuration = document.getElementById('letterDuration');
+    const letterParticipants = document.getElementById('letterParticipants');
+    const letterOrganizedBy = document.getElementById('letterOrganizedBy');
+    const letterBody2 = document.getElementById('letterBody2');
+    const letterSignature = document.getElementById('letterSignature');
+
+    const btnAddAnnexure = document.getElementById('btnAddAnnexure');
+    const letterAnnexuresList = document.getElementById('letterAnnexuresList');
+    const btnAddCopyTo = document.getElementById('btnAddCopyTo');
+    const letterCopyToList = document.getElementById('letterCopyToList');
+
+    const btnGenerateLetterCode = document.getElementById('btnGenerateLetterCode');
+    const btnGenerateLetterPdf = document.getElementById('btnGenerateLetterPdf');
+    const letterErrorContainer = document.getElementById('letterErrorContainer');
+    const letterCodeBlockContainer = document.getElementById('letterCodeBlockContainer');
+    const letterGeneratedCodeDisplay = document.getElementById('letterGeneratedCodeDisplay');
+    const letterCodeMeta = document.getElementById('letterCodeMeta');
+    const btnCopyLetterCode = document.getElementById('btnCopyLetterCode');
+
+    // Dynamic state: Annexures start empty (optional); Copy To starts with 1 recipient row
+    let annexures = [];
+    let copyToList = [''];
+
+    function toRoman(num) {
+      const numerals = [
+        [1000, 'M'], [900, 'CM'], [500, 'D'], [400, 'CD'],
+        [100, 'C'], [90, 'XC'], [50, 'L'], [40, 'XL'],
+        [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']
+      ];
+      let n = Math.max(1, parseInt(num, 10) || 1);
+      let out = '';
+      for (const [val, sym] of numerals) {
+        while (n >= val) {
+          out += sym;
+          n -= val;
+        }
+      }
+      return out;
+    }
+
+    function autoGrowTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 'px';
+    }
+
+    function enforceMaxLines(textarea, hintEl, maxLines) {
+      if (!textarea) return;
+      const raw = textarea.value.replace(/\r\n/g, '\n');
+      const lines = raw.split('\n');
+      if (lines.length > maxLines) {
+        textarea.value = lines.slice(0, maxLines).join('\n');
+        if (typeof showToast === 'function') {
+          showToast(`Maximum ${maxLines} lines allowed in this section.`);
+        }
+      }
+      const currentLines = textarea.value.trim() === '' ? 0 : textarea.value.split('\n').length;
+      if (hintEl) {
+        hintEl.textContent = `${currentLines} / ${maxLines} lines max`;
+        hintEl.classList.toggle('limit-reached', currentLines >= maxLines);
+      }
+      autoGrowTextarea(textarea);
+    }
+
+    function wireAddressLimit(textarea, hintEl) {
+      if (!textarea) return;
+      textarea.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          const lineCount = textarea.value.split('\n').length;
+          if (lineCount >= MAX_ADDRESS_LINES) {
+            e.preventDefault();
+            if (typeof showToast === 'function') {
+              showToast(`Maximum ${MAX_ADDRESS_LINES} lines allowed.`);
+            }
+          }
+        }
+      });
+      textarea.addEventListener('input', () => enforceMaxLines(textarea, hintEl, MAX_ADDRESS_LINES));
+      enforceMaxLines(textarea, hintEl, MAX_ADDRESS_LINES);
+    }
+
+    wireAddressLimit(letterFrom, letterFromHint);
+    wireAddressLimit(letterTo, letterToHint);
+
+    document.querySelectorAll('#viewRequestLetter .letter-inline-textarea').forEach((el) => {
+      el.addEventListener('input', () => autoGrowTextarea(el));
+      autoGrowTextarea(el);
+    });
+
+    function renderAnnexures() {
+      if (!letterAnnexuresList) return;
+      letterAnnexuresList.innerHTML = '';
+      if (annexures.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'letter-empty-hint';
+        empty.textContent = 'No annexures added. Click "+ Add Annexure" to include annexures.';
+        letterAnnexuresList.appendChild(empty);
+        return;
+      }
+
+      annexures.forEach((val, idx) => {
+        const row = document.createElement('div');
+        row.className = 'letter-dynamic-item';
+
+        const prefix = document.createElement('span');
+        prefix.className = 'letter-dynamic-prefix';
+        prefix.textContent = `${idx + 1}. Annexure ${toRoman(idx + 1)} –`;
+
+        const input = document.createElement('textarea');
+        input.rows = 1;
+        input.className = 'letter-inline-textarea';
+        input.placeholder = 'Annexure title or description';
+        input.value = val;
+        input.setAttribute('aria-label', `Annexure ${toRoman(idx + 1)}`);
+        input.addEventListener('input', (e) => {
+          annexures[idx] = e.target.value;
+          autoGrowTextarea(input);
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'letter-remove-btn';
+        removeBtn.title = 'Remove annexure';
+        removeBtn.setAttribute('aria-label', `Remove Annexure ${toRoman(idx + 1)}`);
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => {
+          annexures.splice(idx, 1);
+          renderAnnexures();
+        });
+
+        row.appendChild(prefix);
+        row.appendChild(input);
+        row.appendChild(removeBtn);
+        letterAnnexuresList.appendChild(row);
+        autoGrowTextarea(input);
+      });
+    }
+
+    function renderCopyTo() {
+      if (!letterCopyToList) return;
+      letterCopyToList.innerHTML = '';
+      if (copyToList.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'letter-empty-hint';
+        empty.textContent = 'No recipients added. Click "+ Add Copy To" to include Copy To recipients.';
+        letterCopyToList.appendChild(empty);
+        return;
+      }
+
+      copyToList.forEach((val, idx) => {
+        const row = document.createElement('div');
+        row.className = 'letter-dynamic-item';
+
+        const prefix = document.createElement('span');
+        prefix.className = 'letter-dynamic-prefix';
+        prefix.textContent = `${idx + 1}.`;
+
+        const input = document.createElement('textarea');
+        input.rows = 1;
+        input.className = 'letter-inline-textarea';
+        input.placeholder = idx === 0 ? 'e.g., Head of the Department, ISE' : 'Recipient name / office';
+        input.value = val;
+        input.setAttribute('aria-label', `Copy to recipient ${idx + 1}`);
+        input.addEventListener('input', (e) => {
+          copyToList[idx] = e.target.value;
+          autoGrowTextarea(input);
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'letter-remove-btn';
+        removeBtn.title = 'Remove recipient';
+        removeBtn.setAttribute('aria-label', `Remove Copy to recipient ${idx + 1}`);
+        removeBtn.textContent = '×';
+        removeBtn.addEventListener('click', () => {
+          copyToList.splice(idx, 1);
+          renderCopyTo();
+        });
+
+        row.appendChild(prefix);
+        row.appendChild(input);
+        row.appendChild(removeBtn);
+        letterCopyToList.appendChild(row);
+        autoGrowTextarea(input);
+      });
+    }
+
+    if (btnAddAnnexure) {
+      btnAddAnnexure.addEventListener('click', () => {
+        annexures.push('');
+        renderAnnexures();
+        const inputs = letterAnnexuresList.querySelectorAll('textarea');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+    }
+
+    if (btnAddCopyTo) {
+      btnAddCopyTo.addEventListener('click', () => {
+        copyToList.push('');
+        renderCopyTo();
+        const inputs = letterCopyToList.querySelectorAll('textarea');
+        if (inputs.length) inputs[inputs.length - 1].focus();
+      });
+    }
+
+    renderAnnexures();
+    renderCopyTo();
+
+    function collectLetterPayload() {
+      return {
+        date: letterDate ? letterDate.value.trim() : '',
+        from_text: letterFrom ? letterFrom.value : '',
+        to_text: letterTo ? letterTo.value : '',
+        through_text: letterThrough ? letterThrough.value : '',
+        subject: letterSubject ? letterSubject.value.trim() : '',
+        reference: letterReference ? letterReference.value.trim() : '',
+        salutation: letterSalutation ? letterSalutation.value.trim() : 'Sir/Madam',
+        body1: letterBody1 ? letterBody1.value : '',
+        event_details: {
+          proposed_date: letterProposedDate ? letterProposedDate.value.trim() : '',
+          time: letterTime ? letterTime.value.trim() : '',
+          venue: letterVenue ? letterVenue.value.trim() : '',
+          duration: letterDuration ? letterDuration.value.trim() : '',
+          participants: letterParticipants ? letterParticipants.value.trim() : '',
+          organized_by: letterOrganizedBy ? letterOrganizedBy.value.trim() : '',
+        },
+        body2: letterBody2 ? letterBody2.value : '',
+        signature: letterSignature ? letterSignature.value : '',
+        annexures: annexures.map((item) => item.trim()).filter(Boolean),
+        copy_to: copyToList.map((item) => item.trim()).filter(Boolean),
+      };
+    }
+
+    function clearLetterErrors() {
+      if (letterErrorContainer) {
+        letterErrorContainer.style.display = 'none';
+        letterErrorContainer.innerHTML = '';
+      }
+    }
+
+    function showLetterErrors(title, messages, logTail) {
+      if (!letterErrorContainer) return;
+      letterErrorContainer.style.display = 'block';
+      const listHtml = Array.isArray(messages) && messages.length > 1
+        ? `<ul style="margin: 0; padding-left: 20px; line-height: 1.5;">${messages.map((m) => `<li>${escapeHtml(m)}</li>`).join('')}</ul>`
+        : `<div>${escapeHtml(Array.isArray(messages) ? (messages[0] || '') : String(messages || ''))}</div>`;
+
+      const logHtml = logTail
+        ? `<details style="margin-top: 10px;">
+             <summary style="cursor: pointer; font-weight: 500; outline: none;">View Compilation Log</summary>
+             <pre style="margin-top: 8px; padding: 10px; background: rgba(0,0,0,0.06); border-radius: 6px; font-family: monospace; font-size: 11.5px; overflow-x: auto; max-height: 200px; white-space: pre-wrap; color: var(--text-primary);">${escapeHtml(logTail)}</pre>
+           </details>`
+        : '';
+
+      letterErrorContainer.innerHTML = `
+        <div style="background: rgba(224, 68, 62, 0.08); border: 1px solid rgba(224, 68, 62, 0.3); border-radius: var(--radius-sm); padding: 14px 16px; color: #d32f2f; font-size: 13px;">
+          <div style="font-weight: 600; margin-bottom: 4px;">${escapeHtml(title)}</div>
+          ${listHtml}
+          ${logHtml}
+        </div>
+      `;
+    }
+
+    if (btnGenerateLetterCode) {
+      btnGenerateLetterCode.addEventListener('click', async () => {
+        clearLetterErrors();
+        const originalHtml = btnGenerateLetterCode.innerHTML;
+        btnGenerateLetterCode.disabled = true;
+        btnGenerateLetterCode.innerHTML = `
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="animation: spin 0.8s linear infinite;">
+            <circle cx="12" cy="12" r="10" stroke-opacity="0.25"/>
+            <path d="M12 2a10 10 0 0 1 10 10"/>
+          </svg>
+          <span>Generating Code...</span>
+        `;
+
+        try {
+          const payload = collectLetterPayload();
+          const res = await fetch('/letter/generate-code/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify(payload),
+          });
+          const data = await res.json().catch(() => ({}));
+
+          if (res.ok && data.status === 'success') {
+            if (letterGeneratedCodeDisplay) {
+              letterGeneratedCodeDisplay.textContent = data.code || '';
+            }
+            if (letterCodeMeta) {
+              const lines = data.lines !== undefined ? `${data.lines} lines` : '';
+              const chars = data.characters !== undefined ? `${data.characters} chars` : '';
+              letterCodeMeta.textContent = [data.filename || 'request_letter.tex', lines, chars].filter(Boolean).join(' • ');
+            }
+            if (letterCodeBlockContainer) {
+              letterCodeBlockContainer.style.display = 'block';
+              letterCodeBlockContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            if (typeof showToast === 'function') showToast('✓ Request letter LaTeX code generated!');
+          } else {
+            const errs = Array.isArray(data.errors) ? data.errors : [data.error || 'Failed to generate LaTeX code.'];
+            showLetterErrors('⚠ Unable to Generate Code', errs);
+            if (typeof showToast === 'function') showToast(`⚠ ${errs[0]}`);
+          }
+        } catch (err) {
+          showLetterErrors('⚠ Generation Error', [err.message]);
+          if (typeof showToast === 'function') showToast(`⚠ ${err.message}`);
+        } finally {
+          btnGenerateLetterCode.disabled = false;
+          btnGenerateLetterCode.innerHTML = originalHtml;
+        }
+      });
+    }
+
+    if (btnGenerateLetterPdf) {
+      let isLetterCountingDown = false;
+      btnGenerateLetterPdf.addEventListener('click', async () => {
+        if (isLetterCountingDown) return;
+        clearLetterErrors();
+
+        const originalText = 'Generate PDF';
+        btnGenerateLetterPdf.disabled = true;
+        btnGenerateLetterPdf.textContent = 'Generating... this can take up to a minute';
+
+        try {
+          const payload = collectLetterPayload();
+          const res = await fetch('/letter/generate/', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify(payload),
+          });
+
+          if (res.ok) {
+            const blob = await res.blob();
+            let filename = 'request_letter.pdf';
+            const disposition = res.headers.get('Content-Disposition') || res.headers.get('content-disposition');
+            if (disposition) {
+              const match = disposition.match(/filename=["']?([^"';]+)["']?/i);
+              if (match && match[1]) filename = match[1].trim();
+            }
+            const blobUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = blobUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(blobUrl);
+
+            if (typeof showToast === 'function') showToast(`✓ Downloaded ${filename}`);
+            btnGenerateLetterPdf.disabled = false;
+            btnGenerateLetterPdf.textContent = originalText;
+            return;
+          }
+
+          const errData = await res.json().catch(() => ({}));
+          if (res.status === 400) {
+            const errs = Array.isArray(errData.errors) ? errData.errors : [errData.error || 'Validation error occurred.'];
+            showLetterErrors('⚠ Please correct the following issues:', errs);
+            if (typeof showToast === 'function') showToast(`⚠ ${errs[0]}`);
+          } else if (res.status === 429) {
+            const match = (errData.error || '').match(/(\d+)\s*second/i);
+            let remaining = match ? parseInt(match[1], 10) : 10;
+            if (!remaining || remaining <= 0) remaining = 10;
+            const waitMsg = errData.error || `Please wait ${remaining} second(s) before requesting another PDF generation.`;
+            if (letterErrorContainer) {
+              letterErrorContainer.style.display = 'block';
+              letterErrorContainer.innerHTML = `
+                <div style="background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3); border-radius: var(--radius-sm); padding: 14px 16px; color: #b45309; font-size: 13px;">
+                  <div style="font-weight: 600; margin-bottom: 4px;">⏳ Rate Limit Cooldown</div>
+                  <div>${escapeHtml(waitMsg)}</div>
+                </div>
+              `;
+            }
+            if (typeof showToast === 'function') showToast(`⏳ ${waitMsg}`);
+            isLetterCountingDown = true;
+            btnGenerateLetterPdf.disabled = true;
+            btnGenerateLetterPdf.textContent = `Wait ${remaining}s...`;
+            const timer = setInterval(() => {
+              remaining -= 1;
+              if (remaining <= 0) {
+                clearInterval(timer);
+                isLetterCountingDown = false;
+                btnGenerateLetterPdf.disabled = false;
+                btnGenerateLetterPdf.textContent = originalText;
+                clearLetterErrors();
+              } else {
+                btnGenerateLetterPdf.textContent = `Wait ${remaining}s...`;
+              }
+            }, 1000);
+          } else if (res.status === 502) {
+            const msg = errData.error || 'LaTeX document compilation failed.';
+            showLetterErrors('⚠ Compilation Failed', [msg], errData.log_tail);
+            if (typeof showToast === 'function') showToast(`⚠ Compile error: ${msg}`);
+          } else {
+            const msg = errData.error || (Array.isArray(errData.errors) ? errData.errors.join('; ') : null) || `Generation failed with status ${res.status}.`;
+            showLetterErrors('⚠ Generation Error', [msg]);
+            if (typeof showToast === 'function') showToast(`⚠ ${msg}`);
+          }
+        } catch (err) {
+          showLetterErrors('⚠ Network Error', [err.message]);
+          if (typeof showToast === 'function') showToast(`⚠ Network error: ${err.message}`);
+        } finally {
+          if (!isLetterCountingDown) {
+            btnGenerateLetterPdf.disabled = false;
+            btnGenerateLetterPdf.textContent = originalText;
+          }
+        }
+      });
+    }
+
+    if (btnCopyLetterCode) {
+      btnCopyLetterCode.addEventListener('click', async () => {
+        const code = letterGeneratedCodeDisplay ? letterGeneratedCodeDisplay.textContent : '';
+        if (!code) {
+          if (typeof showToast === 'function') showToast('⚠ No code to copy');
+          return;
+        }
+        let success = false;
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(code);
+            success = true;
+          }
+        } catch (_) {}
+
+        if (!success) {
+          try {
+            const ta = document.createElement('textarea');
+            ta.value = code;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            success = document.execCommand('copy');
+            document.body.removeChild(ta);
+          } catch (_) {}
+        }
+
+        if (success) {
+          if (typeof showToast === 'function') showToast('✓ LaTeX code copied to clipboard!');
+          btnCopyLetterCode.classList.add('copied');
+          const copyBtnText = btnCopyLetterCode.querySelector('.copy-btn-text');
+          const copyIcon = btnCopyLetterCode.querySelector('.copy-icon');
+          if (copyBtnText) copyBtnText.textContent = 'Copied!';
+          if (copyIcon) copyIcon.innerHTML = '<polyline points="20 6 9 17 4 12"/>';
+          setTimeout(() => {
+            btnCopyLetterCode.classList.remove('copied');
+            if (copyBtnText) copyBtnText.textContent = 'Copy code';
+            if (copyIcon) {
+              copyIcon.innerHTML = '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>';
+            }
+          }, 2000);
+        }
+      });
+    }
+  })();
+</script>

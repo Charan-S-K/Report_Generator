@@ -3,6 +3,7 @@ URL configuration for the report application.
 """
 from django.urls import path
 from . import views
+from . import letter_views
 
 urlpatterns = [
     # Frontend SPA named routes all pointing to the main template view
@@ -42,5 +43,14 @@ urlpatterns = [
     # Step 6: Image Upload API endpoints
     path('images/upload/', views.upload_image_view, name='upload_image'),
     path('api/images/upload/', views.upload_image_view, name='api_upload_image'),
+
+    # Request Letter Generator endpoints
+    path('request-letter/', letter_views.request_letter_page, name='request_letter'),
+    path('letter/data/', letter_views.letter_data_view, name='letter_data'),
+    path('api/letter/', letter_views.letter_data_view, name='api_letter'),
+    path('letter/generate-code/', letter_views.letter_generate_code_view, name='letter_generate_code'),
+    path('api/letter/generate-code/', letter_views.letter_generate_code_view, name='api_letter_generate_code'),
+    path('letter/generate/', letter_views.letter_generate_pdf_view, name='letter_generate'),
+    path('api/letter/generate/', letter_views.letter_generate_pdf_view, name='api_letter_generate'),
 ]
 
